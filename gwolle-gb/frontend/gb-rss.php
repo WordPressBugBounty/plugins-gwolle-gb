@@ -70,9 +70,7 @@ function gwolle_gb_rss() {
 		array(
 			'offset'      => 0,
 			'num_entries' => $entries_per_page,
-			'checked'     => 'checked',
-			'trash'       => 'notrash',
-			'spam'        => 'nospam',
+			'status'      => 'publish',
 		)
 	);
 

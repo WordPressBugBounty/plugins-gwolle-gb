@@ -38,33 +38,23 @@ function gwolle_gb_report_javascript_v2() {
 				response = response.trim();
 
 				// Set classes accordingly
-				if ( response == 'check_moderate' ) { // We got what we wanted
+				if ( response == 'check_moderate' ) { // We got what we wanted, it's moderated
 
-					// Countdown counter in admin menu, toolbar
-					if ( jQuery( '.gwolle_gb_actions' ).hasClass('unchecked') && jQuery( '.gwolle_gb_actions' ).hasClass('nospam') && jQuery( '.gwolle_gb_actions' ).hasClass('notrash') ) {
-						var gwolle_gb_menu_counter = jQuery('li#toplevel_page_gwolle-gb-gwolle-gb a.menu-top span.awaiting-mod span').text();
-						var old_gwolle_gb_menu_counter = new Number( gwolle_gb_menu_counter );
-						var new_gwolle_gb_menu_counter = old_gwolle_gb_menu_counter - 1;
+					var gwolle_gb_menu_counter = jQuery('li#toplevel_page_gwolle-gb-gwolle-gb a.menu-top span.awaiting-mod span').text();
+					var old_gwolle_gb_menu_counter = new Number( gwolle_gb_menu_counter );
 
-						jQuery('li#toplevel_page_gwolle-gb-gwolle-gb span.awaiting-mod span').text( new_gwolle_gb_menu_counter );
-						jQuery('li#wp-admin-bar-gwolle-gb span.awaiting-mod.pending-count').text( new_gwolle_gb_menu_counter );
-					}
-
-					jQuery( '.entry-icons' ).addClass('checked').removeClass('unchecked');
-					jQuery( '.gwolle_gb_actions' ).addClass('checked').removeClass('unchecked');
-					jQuery( 'input#ischecked' ).prop('checked', true);
-
-					// Set to visible if needed.
-					if ( jQuery( '.gwolle_gb_actions' ).hasClass('checked') && jQuery( '.gwolle_gb_actions' ).hasClass('nospam') && jQuery( '.gwolle_gb_actions' ).hasClass('notrash') ) {
-						jQuery( '.entry-icons' ).addClass('visible').removeClass('invisible');
-						jQuery( '.gwolle_gb_actions' ).addClass('visible').removeClass('invisible');
-						jQuery( '.h3_invisible' ).css('display', 'none');
-						jQuery( '.h3_visible' ).css('display', 'block');
+					if ( jQuery( 'input.gwolle-gb-status-publish' ).prop('checked') === false ) {
+						jQuery( 'input[name="gwolle_gb_status"]' ).val('publish');
+						jQuery( 'input.gwolle-gb-status-publish' ).prop('checked', true);
+						jQuery( 'label.gwolle-gb-remove' ).addClass('gwolle-gb-hide');
+						jQuery( '.gwolle-gb-editor-heading .h3-visible' ).css('display', 'block');
+						jQuery( '.gwolle-gb-editor-heading .h3-invisible' ).css('display', 'none');
+						jQuery( 'li#toplevel_page_gwolle-gb-gwolle-gb span.awaiting-mod span' ).text( old_gwolle_gb_menu_counter - 1 );
+						jQuery( 'li#wp-admin-bar-gwolle-gb span.awaiting-mod.pending-count' ).text( old_gwolle_gb_menu_counter - 1 );
 					}
 
 					// Change reports display.
-					jQuery( 'span.gwolle-gb-report-abuse-positive' ).addClass('gwolle_gb_hide');
-					jQuery( 'span.gwolle-gb-report-abuse-negative' ).removeClass('gwolle_gb_hide');
+					jQuery( 'span.gwolle-gb-report-abuse-positive' ).addClass('gwolle-gb-hide');
 
 				} else {
 					// Error or unexpected answer...
@@ -124,26 +114,29 @@ function gwolle_gb_admin_report_callback_v2() {
 			die();
 		}
 
-		if ( $entry->get_ischecked() == 0 ) {
-			$entry->set_ischecked( true );
+		$saved = false;
+		if ( $entry->get_status() !== 'publish' ) {
+			$entry->set_status( 'publish' );
 			$user_id = get_current_user_id(); // returns 0 if no current user
 			$entry->set_checkedby( $user_id );
-			$result = $entry->save();
-			if ( $result ) {
+			$saved = $entry->save();
+			if ( $saved ) {
 				gwolle_gb_add_log_entry( $entry->get_id(), 'entry-checked' );
 			} else {
-				$response = 'error when saving';
+				echo 'error when saving';
+				die();
 			}
 		}
-		$result2 = gwolle_gb_addon_save_meta_v2( $id, 'report-abuse', '-1' );
-		if ( $result && $result2 ) {
+
+		$saved_meta = gwolle_gb_addon_save_meta_v2( $id, 'report-abuse', '-1' );
+		if ( $saved_meta ) {
 			$response = 'check_moderate';
 			do_action( 'gwolle_gb_save_entry_admin', $entry );
 		} else {
 			if ( function_exists( 'gwolle_gb_array_flatten' ) ) {
-				$result2 = gwolle_gb_array_flatten( $result2 );
-				$result2 = implode( ', ', $result2 );
-				$response = 'error happened during saving with result: ' . $result2;
+				$saved_meta = gwolle_gb_array_flatten( $saved_meta );
+				$saved_meta = implode( ', ', $saved_meta );
+				$response = 'error happened during saving with result: ' . $saved_meta;
 			}
 		}
 

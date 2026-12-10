@@ -24,7 +24,6 @@ function gwolle_gb_welcome() {
 	gwolle_gb_admin_enqueue();
 
 	add_meta_box('gwolle_gb_right_now', esc_html__('Welcome to the Guestbook!', 'gwolle-gb'), 'gwolle_gb_overview', 'gwolle_gb_welcome', 'normal');
-	add_meta_box('gwolle_gb_visibility', esc_html__('Visibility', 'gwolle-gb'), 'gwolle_gb_overview_visibility', 'gwolle_gb_welcome', 'normal');
 	add_meta_box('gwolle_gb_notification', esc_html__('E-mail Notifications', 'gwolle-gb'), 'gwolle_gb_overview_notification', 'gwolle_gb_welcome', 'normal');
 	add_meta_box('gwolle_gb_thanks', esc_html__('Third Party', 'gwolle-gb'), 'gwolle_gb_overview_thanks', 'gwolle_gb_welcome', 'normal');
 	add_meta_box('gwolle_gb_recommended', esc_html__('Recommended', 'gwolle-gb'), 'gwolle_gb_overview_recommended', 'gwolle_gb_welcome', 'normal');
@@ -80,19 +79,12 @@ function gwolle_gb_overview() {
 
 	// Calculate the number of entries
 	$count = array();
-	$count['checked'] = gwolle_gb_get_entry_count( array(
-			'checked' => 'checked',
-			'trash'   => 'notrash',
-			'spam'    => 'nospam',
-		));
-	$count['unchecked'] = gwolle_gb_get_entry_count( array(
-			'checked' => 'unchecked',
-			'trash'   => 'notrash',
-			'spam'    => 'nospam',
-		));
-	$count['spam']    = gwolle_gb_get_entry_count( array( 'spam'  => 'spam'  ) );
-	$count['trash']   = gwolle_gb_get_entry_count( array( 'trash' => 'trash' ) );
-	$count['all']     = gwolle_gb_get_entry_count( array( 'all'   => 'all'   ) );
+	$count['checked']   = gwolle_gb_get_entry_count( array( 'status' => 'publish' ));
+	$count['unchecked'] = gwolle_gb_get_entry_count( array( 'status' => 'moderate' ));
+	$count['spam']      = gwolle_gb_get_entry_count( array( 'status' => 'spam' ));
+	$count['trash']     = gwolle_gb_get_entry_count( array( 'status' => 'trash' ));
+	$count['upgrade']   = gwolle_gb_get_entry_count( array( 'status' => 'upgrade' ));
+	$count['all']       = gwolle_gb_get_entry_count( array( 'all'    => 'all' ));
 	?>
 
 	<div class="table table_content gwolle_gb gwolle-gb gwolle-gb-overview">
@@ -150,6 +142,19 @@ function gwolle_gb_overview() {
 						<?php echo _n( 'Trashed entry', 'Trashed entries', $count['trash'], 'gwolle-gb' ); ?>
 					</td>
 				</tr>
+				<?php if ( $count['upgrade'] > 0 ) { ?>
+				<tr class="gwolle-gb-overview-upgrade gwolle-gb-force-upgrade"><!-- Since v5.2.0 -->
+					<td>
+						<a href="<?php echo admin_url( 'admin.php?page=' . GWOLLE_GB_FOLDER . '/entries.php&amp;show=all' ); ?>">
+						<?php echo $count['upgrade']; ?><span class="screen-reader-text"><?php echo _n( 'Entry waiting for upgrade', 'Entries waiting for upgrade', $count['upgrade'], 'gwolle-gb' ); ?></span>
+					</a></td>
+					<td class="colored">
+						<span class="gwolle-gb-force-upgrade-">
+						<?php echo _n( 'Entry waiting for upgrade', 'Entries waiting for upgrade', $count['upgrade'], 'gwolle-gb' ); ?>
+						</span>
+					</td>
+				</tr>
+				<?php } ?>
 
 			</tbody>
 		</table>
@@ -299,19 +304,6 @@ function gwolle_gb_overview_help() {
 		<li>' . esc_html__('Create a new page.', 'gwolle-gb') . '</li>
 		<li>' . esc_html__('Choose a title and set &quot;[gwolle_gb]&quot; (without the quotes) as the content.', 'gwolle-gb') . '</li>
 		<li><label for="gwolle_gb_shortcode">' . esc_html__('Shortcode:', 'gwolle-gb') . ' <input type="text" name="gwolle_gb_shortcode" size="10" value="[gwolle_gb]" id="gwolle_gb_shortcode" /></label></li>
-	</ul>';
-}
-
-
-/*
- * Metabox with quick help text.
- */
-function gwolle_gb_overview_visibility() {
-	echo '<h3>' . esc_html__('These entries will be visible for your visitors:', 'gwolle-gb') . '</h3>
-	<ul class="ul-disc">
-		<li>' . esc_html__('Marked as Checked.', 'gwolle-gb') . '</li>
-		<li>' . esc_html__('Not marked as Spam.', 'gwolle-gb') . '</li>
-		<li>' . esc_html__('Not marked as Trash.', 'gwolle-gb') . '</li>
 	</ul>';
 }
 

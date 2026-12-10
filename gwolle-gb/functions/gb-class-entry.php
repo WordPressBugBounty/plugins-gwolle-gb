@@ -4,7 +4,6 @@
 if ( ! defined( 'ABSPATH' ) ) exit; // Exit if accessed directly
 
 
-
 /*
  * Gwolle Guestbook
  *
@@ -29,10 +28,11 @@ if ( ! defined( 'ABSPATH' ) ) exit; // Exit if accessed directly
  * $content         content          longtext     string        content of the entry                     required
  * $date            date             varchar(10)                date of posting the entry, timestamp     deprecated, use datetime which is an int, not varchar (sorting goes wrong).
  * $datetime        datetime         bigint(8)    int           date of posting the entry, timestamp     required, local timestamp
- * $ischecked       ischecked        tinyint(1)   int           checked/moderated by an admin, 0 or 1    required, default 0
+ * $status          status           varchar(20)  string        status, since v5.2.0                     required
+ * $ischecked       ischecked        tinyint(1)   int           checked/moderated by an admin, 0 or 1    default 0, deprecated since 5.2.0, use status field
  * $checkedby       checkedby        int(5)       int           admin who checked/moderated this entry   required, default 0
- * $istrash         istrash          varchar(1)   int           entry is placed in the trashbin, 0 or 1  required, default 0
- * $isspam          isspam           varchar(1)   int           entry is considered as spam, 0 or 1      required, default 0
+ * $istrash         istrash          varchar(1)   int           entry is placed in the trashbin, 0 or 1  default 0, deprecated since 5.2.0, use status field
+ * $isspam          isspam           varchar(1)   int           entry is considered as spam, 0 or 1      default 0, deprecated since 5.2.0, use status field
  * $admin_reply     admin_reply      longtext     string        content of the reply from an admin       required, default empty
  * $admin_reply_uid admin_reply_uid  int(5)       int           user_id of the admin that replied        required, default 0
  * $book_id         book_id          int(8)       int           the book in which the entry is placed    required, default 1
@@ -43,7 +43,7 @@ if ( ! defined( 'ABSPATH' ) ) exit; // Exit if accessed directly
 class gwolle_gb_entry {
 
 	protected $id, $author_name, $author_id, $author_email, $author_origin, $author_website,
-		$author_ip, $author_host, $content, $datetime, $ischecked, $checkedby, $istrash, $isspam,
+		$author_ip, $author_host, $content, $datetime, $status, $ischecked, $checkedby, $istrash, $isspam,
 		$admin_reply, $admin_reply_uid, $book_id;
 
 	/*
@@ -61,6 +61,7 @@ class gwolle_gb_entry {
 		$this->author_host     = (string) '';
 		$this->content         = (string) '';
 		$this->datetime        = (int) current_time( 'timestamp' );
+		$this->status          = (string) '';
 		$this->ischecked       = (int) 0;
 		$this->checkedby       = (int) 0;
 		$this->istrash         = (int) 0;
@@ -114,6 +115,7 @@ class gwolle_gb_entry {
 					`author_host`,
 					`content`,
 					`datetime`,
+					`status`,
 					`ischecked`,
 					`checkedby`,
 					`istrash`,
@@ -167,6 +169,7 @@ class gwolle_gb_entry {
 			'author_host'     => $data['author_host'],
 			'content'         => stripslashes($data['content']),
 			'datetime'        => (int) $data['datetime'],
+			'status'          => stripslashes($data['status']),
 			'ischecked'       => (int) $data['ischecked'],
 			'checkedby'       => (int) $data['checkedby'],
 			'istrash'         => (int) $data['istrash'],
@@ -215,13 +218,11 @@ class gwolle_gb_entry {
 					author_host = %s,
 					content = %s,
 					datetime = %d,
-					isspam = %d,
-					ischecked = %s,
 					checkedby = %d,
-					istrash = %d,
 					admin_reply = %s,
 					admin_reply_uid = %d,
-					book_id = %d
+					book_id = %d,
+					status = %s
 				WHERE
 					id = %d
 				";
@@ -236,13 +237,11 @@ class gwolle_gb_entry {
 					$this->get_author_host(),
 					$this->get_content(),
 					$this->get_datetime(),
-					$this->get_isspam(),
-					$this->get_ischecked(),
 					$this->get_checkedby(),
-					$this->get_istrash(),
 					$this->get_admin_reply(),
 					$this->get_admin_reply_uid(),
 					$this->get_book_id(),
+					$this->get_status(),
 					$this->get_id(),
 				);
 
@@ -266,13 +265,11 @@ class gwolle_gb_entry {
 					author_host,
 					content,
 					datetime,
-					isspam,
-					ischecked,
 					checkedby,
-					istrash,
 					admin_reply,
 					admin_reply_uid,
-					book_id
+					book_id,
+					status
 				) VALUES (
 					%s,
 					%d,
@@ -284,12 +281,10 @@ class gwolle_gb_entry {
 					%s,
 					%d,
 					%d,
-					%d,
-					%d,
-					%d,
 					%s,
 					%d,
-					%d
+					%d,
+					%s
 				)
 				",
 				array(
@@ -302,13 +297,11 @@ class gwolle_gb_entry {
 					$this->get_author_host(),
 					$this->get_content(),
 					$this->get_datetime(),
-					$this->get_isspam(),
-					$this->get_ischecked(),
 					$this->get_checkedby(),
-					$this->get_istrash(),
 					$this->get_admin_reply(),
 					$this->get_admin_reply_uid(),
 					$this->get_book_id(),
+					$this->get_status(),
 				)
 			) );
 
@@ -351,6 +344,7 @@ class gwolle_gb_entry {
 	 * - author_host
 	 * - content
 	 * - datetime
+	 * - status
 	 * - ischecked
 	 * - checkedby
 	 * - istrash
@@ -400,14 +394,17 @@ class gwolle_gb_entry {
 		if ( isset( $args['ischecked'] ) ) {
 			$this->set_ischecked( $args['ischecked'] );
 		}
-		if ( isset( $args['checkedby'] ) ) {
-			$this->set_checkedby( $args['checkedby'] );
-		}
 		if ( isset( $args['istrash'] ) ) {
 			$this->set_istrash( $args['istrash'] );
 		}
 		if ( isset( $args['isspam'] ) ) {
 			$this->set_isspam( $args['isspam'] );
+		}
+		if ( isset( $args['status'] ) ) {
+			$this->set_status( $args['status'] );
+		}
+		if ( isset( $args['checkedby'] ) ) {
+			$this->set_checkedby( $args['checkedby'] );
 		}
 		if ( isset( $args['admin_reply'] ) ) {
 			$this->set_admin_reply( $args['admin_reply'] );
@@ -481,7 +478,16 @@ class gwolle_gb_entry {
 			$this->datetime = $datetime;
 		}
 	}
+	public function set_status( $status ) {
+		$allowed_statuses = array( 'publish', 'moderate', 'spam', 'trash', 'upgrade' ); // allow setting upgrade too for import.
+		if ( in_array( $status, $allowed_statuses ) ) {
+			$this->status = $status;
+		} else {
+			$this->status = 'moderate';
+		}
+	}
 	public function set_ischecked( $ischecked ) {
+		//_deprecated_function( 'set_ischecked', ' 5.2.0', 'set_status()' ); // still used in set_data()
 		// $ischecked means the message has been moderated
 		$ischecked = (int) $ischecked;
 		$this->ischecked = $ischecked;
@@ -494,10 +500,12 @@ class gwolle_gb_entry {
 		}
 	}
 	public function set_istrash( $istrash ) {
+		//_deprecated_function( 'set_istrash', ' 5.2.0', 'set_status()' ); // still used in set_data()
 		$istrash = (int) $istrash;
 		$this->istrash = $istrash;
 	}
 	public function set_isspam( $isspam ) {
+		//_deprecated_function( 'set_isspam', ' 5.2.0', 'set_status()' ); // still used in set_data()
 		$isspam = (int) $isspam;
 		$this->isspam = $isspam;
 	}
@@ -552,16 +560,37 @@ class gwolle_gb_entry {
 	public function get_datetime() {
 		return $this->datetime;
 	}
+	public function get_status() {
+		if ( isset( $this->status ) ) {
+			return $this->status;
+		}
+		// Compatibility with v5.1.2 and older. Always return a status.
+		if ($this->get_ischecked() === 1 && $this->get_isspam() === 0 && $this->get_istrash() === 0 ) {
+			$this->status = 'publish';
+		} else if ($entry->get_ischecked() === 0 && $entry->get_isspam() === 0 && $entry->get_istrash() === 0 ) {
+			$this->status = 'moderate';
+		} else if ($this->get_isspam() === 1) {
+			$this->status = 'spam';
+		} else if ($this->get_istrash() === 1) {
+			$this->status = 'trash';
+		} else {
+			$this->status = 'moderate';
+		}
+		return $this->status;
+	}
 	public function get_ischecked() {
+		_deprecated_function( 'get_ischecked', ' 5.2.0', 'get_status()' );
 		return $this->ischecked;
 	}
 	public function get_checkedby() {
 		return $this->checkedby;
 	}
 	public function get_istrash() {
+		_deprecated_function( 'get_istrash', ' 5.2.0', 'get_status()' );
 		return $this->istrash;
 	}
 	public function get_isspam() {
+		_deprecated_function( 'get_isspam', ' 5.2.0', 'get_status()' );
 		return $this->isspam;
 	}
 	public function get_admin_reply() {

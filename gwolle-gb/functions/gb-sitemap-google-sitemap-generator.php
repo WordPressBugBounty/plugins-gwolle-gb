@@ -50,9 +50,7 @@ function gwolle_gb_addon_google_sitemap_generator_get_sitemap_v2() {
 				array(
 					'offset'      => 0,
 					'num_entries' => 1,
-					'checked'     => 'checked',
-					'trash'       => 'notrash',
-					'spam'        => 'nospam',
+					'status'      => 'publish',
 					'book_id'     => $book_id,
 				)
 			);
@@ -73,9 +71,7 @@ function gwolle_gb_addon_google_sitemap_generator_get_sitemap_v2() {
 			if ( false === $entries_total ) {
 				$entries_total = gwolle_gb_get_entry_count(
 					array(
-						'checked' => 'checked',
-						'trash'   => 'notrash',
-						'spam'    => 'nospam',
+						'status'  => 'publish',
 						'book_id' => $book_id,
 					)
 				);

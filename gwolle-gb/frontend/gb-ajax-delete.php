@@ -85,11 +85,11 @@ function gwolle_gb_delete_callback_v2() {
 		}
 
 		if ( $setter === 'trash' ) {
-			if ( $entry->get_istrash() == 0 ) {
-				$entry->set_istrash( true );
+			if ( $entry->get_status() !== 'trash' ) {
+				$entry->set_status( 'trash' );
 				$result = $entry->save();
 				if ($result ) {
-					$response = 'trash';
+					$response = 'trash'; // die at the end of the function
 					gwolle_gb_add_log_entry( $entry->get_id(), 'entry-trashed' );
 				} else {
 					echo 'error, allready in trash';

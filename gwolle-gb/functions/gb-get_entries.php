@@ -4,7 +4,6 @@
 if ( ! defined( 'ABSPATH' ) ) exit; // Exit if accessed directly
 
 
-
 /*
  * gwolle_gb_get_entries
  * Get guestbook entries from the database.
@@ -12,6 +11,7 @@ if ( ! defined( 'ABSPATH' ) ) exit; // Exit if accessed directly
  * @param array $args
  * - num_entries   int: Number of requested entries. -1 will return all requested entries.
  * - offset        int: Start after this entry.
+ * - status        string: List the entries with the requested status.
  * - checked       string: 'checked' or 'unchecked', List the entries that are checked or unchecked.
  * - trash         string: 'trash' or 'notrash', List the entries that are in trash or not in trash.
  * - spam          string: 'spam' or 'nospam', List the entries marked as spam or as no spam.
@@ -39,6 +39,14 @@ function gwolle_gb_get_entries( $args = array() ) {
 		return false;
 	}
 
+	if ( isset($args['status']) ) {
+		if ( $args['status'] === 'upgrade' || $args['status'] === 'publish' || $args['status'] === 'spam' || $args['status'] === 'trash' || $args['status'] === 'moderate' ) {
+			$where .= "
+				AND
+				status = %s";
+			$values[] = $args['status'];
+		}
+	}
 	if ( isset($args['checked']) ) {
 		if ( $args['checked'] === 'checked' || $args['checked'] === 'unchecked' ) {
 			$where .= "
@@ -168,6 +176,7 @@ function gwolle_gb_get_entries( $args = array() ) {
 				`author_host`,
 				`content`,
 				`datetime`,
+				`status`,
 				`ischecked`,
 				`checkedby`,
 				`istrash`,
@@ -236,6 +245,7 @@ function gwolle_gb_get_entries( $args = array() ) {
 				'author_host'     => $data['author_host'],
 				'content'         => stripslashes($data['content']),
 				'datetime'        => $data['datetime'],
+				'status'          => stripslashes($data['status']),
 				'ischecked'       => (int) $data['ischecked'],
 				'checkedby'       => (int) $data['checkedby'],
 				'istrash'         => (int) $data['istrash'],
@@ -286,6 +296,14 @@ function gwolle_gb_get_entry_ids( $args = array() ) {
 		return false;
 	}
 
+	if ( isset($args['status']) ) {
+		if ( $args['status'] === 'upgrade' || $args['status'] === 'publish' || $args['status'] === 'spam' || $args['status'] === 'trash' || $args['status'] === 'moderate' ) {
+			$where .= "
+				AND
+				status = %s";
+			$values[] = $args['status'];
+		}
+	}
 	if ( isset($args['checked']) ) {
 		if ( $args['checked'] === 'checked' || $args['checked'] === 'unchecked' ) {
 			$where .= "
@@ -399,7 +417,7 @@ function gwolle_gb_get_entry_ids( $args = array() ) {
 
 
 /*
- * Function to delete guestbook entries from the database.
+ * Function to delete a list of guestbook entries from the database.
  * Removes the log entries as well.
  *
  * @param string $status 'spam' or 'trash'
@@ -419,12 +437,12 @@ function gwolle_gb_del_entries( $status ) {
 
 	if ( $status === 'spam' ) {
 		$where = "
-			isspam = %d";
-		$values[] = 1;
+			status = %s";
+		$values[] = 'spam';
 	} else if ( $status === 'trash' ) {
 		$where = "
-			istrash = %d";
-		$values[] = 1;
+			status = %s";
+		$values[] = 'trash';
 	} else {
 		return 0; // not the right $status
 	}
@@ -461,9 +479,9 @@ function gwolle_gb_del_entries( $status ) {
 		if ( $result > 0 ) {
 			gwolle_gb_clear_cache();
 
-			// Also remove the log entries
 			foreach ( $datalist as $id ) {
-				gwolle_gb_del_log_entries( $id['id'] );
+				// Also remove the log entries and possibly meta fields.
+				do_action( 'gwolle_gb_delete_entry', $id );
 			}
 
 			return $result;
@@ -499,6 +517,14 @@ function gwolle_gb_get_entry_count( $args ) {
 		return false;
 	}
 
+	if ( isset($args['status']) ) {
+		if ( $args['status'] === 'upgrade' || $args['status'] === 'publish' || $args['status'] === 'spam' || $args['status'] === 'trash' || $args['status'] === 'moderate' ) {
+			$where .= "
+				AND
+				status = %s";
+			$values[] = $args['status'];
+		}
+	}
 	if ( isset($args['checked']) ) {
 		if ( $args['checked'] === 'checked' || $args['checked'] === 'unchecked' ) {
 			$where .= "

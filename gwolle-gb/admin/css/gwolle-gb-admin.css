@@ -323,33 +323,10 @@ form.gwolle_gb_options.active {
  * AJAX on Entries Page and on Dashboard Widget
  */
 
-span.gwolle_gb_check,
-span.gwolle_gb_uncheck,
-span.gwolle_gb_spam,
-span.gwolle_gb_unspam,
-span.gwolle_gb_trash,
-span.gwolle_gb_untrash,
 span.gwolle_gb_ajax {
 	display: none;
 }
-.unchecked span.gwolle_gb_check {
-	display: inline;
-}
-.checked span.gwolle_gb_uncheck {
-	display: inline;
-}
-.nospam span.gwolle_gb_spam {
-	display: inline;
-}
-.spam span.gwolle_gb_unspam {
-	display: inline;
-}
-.notrash span.gwolle_gb_trash {
-	display: inline;
-}
-.trash span.gwolle_gb_untrash {
-	display: inline;
-}
+
 
 /*
  * Admin Bar

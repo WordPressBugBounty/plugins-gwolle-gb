@@ -199,20 +199,20 @@ function gwolle_gb_frontend_posthandling() {
 		}
 
 
-		/* If Moderation is off, set it to "ischecked"
+		/* If Moderation is off, set status to 'publish'.
 		 * Do this before the gwolle_gb_new_entry_frontend hook, so we can change it again if a hook needs to.
 		 */
 		$user_id = get_current_user_id(); // Returns 0 if no current user.
 		if ( get_option('gwolle_gb-moderate-entries', 'true') === 'true' ) {
 			// Moderation enabled, only set entry to checked for moderator submissions.
-			if ( gwolle_gb_is_moderator($user_id) ) {
-				$entry->set_ischecked( true );
+			if ( gwolle_gb_is_moderator( $user_id ) ) {
+				$entry->set_status( 'publish' );
 			} else {
-				$entry->set_ischecked( false );
+				$entry->set_status( 'moderate' );
 			}
 		} else {
-			// Moderation disabled, set entry to checked.
-			$entry->set_ischecked( true );
+			// Moderation disabled, set status to publish.
+			$entry->set_status( 'publish' );
 		}
 
 
@@ -240,7 +240,7 @@ function gwolle_gb_frontend_posthandling() {
 			$isspam = gwolle_gb_akismet( $entry, 'comment-check' );
 			if ( $isspam ) {
 				// Returned true, so considered spam
-				$entry->set_isspam(true);
+				$entry->set_status( 'spam' );
 				$marked_by_akismet = true;
 				if (get_option( 'gwolle_gb-refuse-spam', 'false') === 'true') {
 					gwolle_gb_add_message( '<p class="refuse-spam-akismet"><strong>' . esc_html__('Your entry was marked as spam. Please try again.', 'gwolle-gb') . '</strong></p>', true, false );
@@ -257,7 +257,7 @@ function gwolle_gb_frontend_posthandling() {
 			$isspam = gwolle_gb_stop_forum_spam( $entry );
 			if ( $isspam ) {
 				// Returned true, so considered spam
-				$entry->set_isspam(true);
+				$entry->set_status( 'spam' );
 				$marked_by_sfs = true;
 				if (get_option( 'gwolle_gb-refuse-spam', 'false') === 'true') {
 					gwolle_gb_add_message( '<p class="refuse-spam-sfs"><strong>' . esc_html__('Your entry was marked as spam. Please try again.', 'gwolle-gb') . '</strong></p>', true, false );
@@ -276,7 +276,7 @@ function gwolle_gb_frontend_posthandling() {
 			$honeypot_value = (int) get_option( 'gwolle_gb-honeypot_value', 15 );
 			if ( isset($_POST["$field_name"]) && strlen($_POST["$field_name"]) > 0 ) {
 				// Input field was filled in, so considered spam
-				$entry->set_isspam(true);
+				$entry->set_status( 'spam' );
 				$marked_by_honeypot = true;
 				if (get_option( 'gwolle_gb-refuse-spam', 'false') === 'true') {
 					gwolle_gb_add_message( '<p class="refuse-spam-honeypot"><strong>' . esc_html__('Your entry was marked as spam. Please try again.', 'gwolle-gb') . '</strong></p>', true, false );
@@ -286,7 +286,7 @@ function gwolle_gb_frontend_posthandling() {
 			}
 			if ( ! isset($_POST["$field_name2"]) || (int) $_POST["$field_name2"] !== $honeypot_value ) {
 				// Input field was not filled in correctly, so considered spam
-				$entry->set_isspam(true);
+				$entry->set_status( 'spam' );
 				$marked_by_honeypot = true;
 				if (get_option( 'gwolle_gb-refuse-spam', 'false') === 'true') {
 					gwolle_gb_add_message( '<p class="refuse-spam-honeypot2"><strong>' . esc_html__('Your entry was marked as spam. Please try again.', 'gwolle-gb') . '</strong></p>', true, false );
@@ -304,7 +304,7 @@ function gwolle_gb_frontend_posthandling() {
 			$verified = wp_verify_nonce( sanitize_text_field( wp_unslash( $_POST["$field_name"] ) ), 'gwolle_gb_add_entry' );
 			if ( $verified === false ) {
 				// Nonce is invalid, so considered spam
-				$entry->set_isspam(true);
+				$entry->set_status( 'spam' );
 				$marked_by_nonce = true;
 				if (get_option( 'gwolle_gb-refuse-spam', 'false') === 'true') {
 					gwolle_gb_add_message( '<p class="refuse-spam-nonce"><strong>' . esc_html__('Your entry was marked as spam. Please try again.', 'gwolle-gb') . '</strong></p>', true, false );
@@ -335,7 +335,7 @@ function gwolle_gb_frontend_posthandling() {
 					continue;
 				}
 				if ( strlen($word) > $maxlength ) {
-					$entry->set_ischecked( false );
+					$entry->set_status( 'moderate' );
 					$marked_by_longtext = true;
 					break;
 				}
@@ -344,7 +344,7 @@ function gwolle_gb_frontend_posthandling() {
 			$words = explode( ' ', $entry->get_author_name() );
 			foreach ( $words as $word ) {
 				if ( strlen($word) > $maxlength ) {
-					$entry->set_ischecked( false );
+				$entry->set_status( 'moderate' );
 					$marked_by_longtext = true;
 					break;
 				}
@@ -365,7 +365,7 @@ function gwolle_gb_frontend_posthandling() {
 				}
 			}
 			if ( $counter_for_linkchecker > 1 ) {
-				$entry->set_isspam( true );
+				$entry->set_status( 'spam' );
 				$marked_by_linkchecker = true;
 				if (get_option( 'gwolle_gb-refuse-spam', 'false') === 'true') {
 					gwolle_gb_add_message( '<p class="refuse-spam-linkchecker"><strong>' . esc_html__('Your entry was marked as spam. Please try again.', 'gwolle-gb') . '</strong></p>', true, false );
@@ -387,7 +387,7 @@ function gwolle_gb_frontend_posthandling() {
 				$timeout2 = (int) $_POST["$field_name2"];
 				if ( ( $timeout2 - $timeout ) < 2 ) {
 					// Submitted less then 1 second after loading. Considered spam.
-					$entry->set_isspam(true);
+					$entry->set_status( 'spam' );
 					$marked_by_timeout = true;
 					if (get_option( 'gwolle_gb-refuse-spam', 'false') === 'true') {
 						gwolle_gb_add_message( '<p class="refuse-spam-timeout"><strong>' . esc_html__('Your entry was marked as spam. Please try again.', 'gwolle-gb') . '</strong></p>', true, false );
@@ -397,7 +397,7 @@ function gwolle_gb_frontend_posthandling() {
 				}
 			} else {
 				// Input fields were not filled in correctly. Considered spam.
-				$entry->set_isspam(true);
+				$entry->set_status( 'spam' );
 				$marked_by_timeout = true;
 				if (get_option( 'gwolle_gb-refuse-spam', 'false') === 'true') {
 					gwolle_gb_add_message( '<p class="refuse-spam-timeout"><strong>' . esc_html__('Your entry was marked as spam. Please try again.', 'gwolle-gb') . '</strong></p>', true, false );
@@ -449,7 +449,7 @@ function gwolle_gb_frontend_posthandling() {
 			// We have been saved to the Database.
 
 			gwolle_gb_add_message( '<p class="gb-entry-saved">' . esc_html__('Thank you for your entry.', 'gwolle-gb') . '</p>', false, false );
-			if ( $entry->get_ischecked() === 0 || $entry->get_isspam() === 1 ) {
+			if ( $entry->get_status() === 'moderate' || $entry->get_status() === 'spam' ) {
 				gwolle_gb_add_message( '<p>' . esc_html__('We will review it and unlock it in a short while.', 'gwolle-gb') . '</p>', false, false );
 			}
 

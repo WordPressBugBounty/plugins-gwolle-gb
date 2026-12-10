@@ -2,8 +2,8 @@
 Contributors: Gwolle, mpol, dbonovas, haraldreingruber, roots84, dedotombo, therab, robinnatter, ronr1999, slavum, chris0815, cleantalk, alexclassroom, rhialto
 Tags: guestbook, guest book, livre d'or, Gästebuch, review
 Requires at least: 4.1
-Tested up to: 7.1
-Stable tag: 5.1.2
+Tested up to: 7.2
+Stable tag: 5.2.0
 License: GPLv2 or later
 Requires PHP: 7.0
 
@@ -49,7 +49,6 @@ Trying Gwolle Guestbook is as easy as 1-2-3.
 
 Import is supported from:
 
-* DMSGuestbook.
 * WordPress comments from a specific post, page or just all comments.
 * Gwolle Guestbook itself, with Export supported as well (CSV-file).
 
@@ -157,10 +156,8 @@ The Array $args can have the following key/values:
 * author_host, string with the hostname of that ip.
 * content, string with content of the message.
 * datetime, timestamp of the entry.
-* ischecked, bool if it is checked by a moderator.
-* checkedby, int with the WordPress ID of that moderator.
-* istrash, bool if it is in trash or not.
-* isspam, bool if it is spam or not.
+* status, publish for a published entry.
+* checkedby, int with the WordPress ID of the moderator that published the entry.
 * admin_reply, string with content of the admin reply message.
 * admin_reply_uid, id with the WordPress user ID of the author of the admin_reply.
 * book_id, int with the Book ID of that entry, default is 1.
@@ -182,9 +179,7 @@ The header needs to look like this:
 		'author_host',
 		'content',
 		'datetime',
-		'isspam',
-		'ischecked',
-		'istrash',
+		'status',
 		'admin_reply',
 		'book_id',
 		'meta_fields'
@@ -213,16 +208,6 @@ If you want to prepare a CSV file from other software, plaese be aware that Micr
 = How do I get people to post messages in my guestbook? =
 
 You could start by writing the first entry yourself, and invite people to leave a message.
-
-= Which entries are visible on the Frontend? =
-
-Starting with version 1.0, the following entries are listed on the Frontend:
-
-* Checked
-* Not marked as Spam
-* Not in the Trash
-
-Before that, in 0.9.7, all the 'checked' entries were visible.
 
 = I have a lot of unchecked entries. What do I do? =
 
@@ -464,6 +449,15 @@ For users that are not logged in, it is still advised to use the image option in
 
 
 == Changelog ==
+
+= 5.2.0 =
+* 2026-12-10
+* Add status field to database to unify statuses.
+* Deprecate ischecked, isspam and istrash fields.
+* Add index in database tables for entries, logs and meta fields.
+* Drop import from DMS Guestbook.
+* Fix starrating on admin preview.
+* Change jQuery().unload to jQuery().on(unload) in markitup.js.
 
 = 5.1.2 =
 * 2026-10-14

@@ -18,8 +18,8 @@ if ( ! defined( 'ABSPATH' ) ) exit; // Exit if accessed directly
 function gwolle_gb_mail_moderators( $entry ) {
 
 	$notify_with_spam = get_option( 'gwolle_gb-notify-with-spam', 'true');
-	$isspam = $entry->get_isspam();
-	if ( ( $notify_with_spam === 'true' ) || ! $isspam ) {
+	$status = $entry->get_status();
+	if ( ( $notify_with_spam === 'true' ) || $status !== 'spam' ) {
 		$subscribers = array();
 		$recipients = get_option('gwolle_gb-notifyByMail');
 		if ( is_string( $recipients ) && strlen($recipients) > 0 ) {
@@ -84,7 +84,7 @@ Entry content:
 			if ( is_wp_error( $permalink ) ) {
 				$info['blog_url'] = get_bloginfo('wpurl') . '?p=' . $postid;
 			} else {
-				$info['blog_url'] = $permalink;
+				$info['blog_url'] = esc_url( $permalink );
 			}
 		} else {
 			$info['blog_url'] = get_bloginfo('wpurl');
@@ -97,15 +97,12 @@ Entry content:
 		$info['entry_content'] = gwolle_gb_format_values_for_mail(gwolle_gb_sanitize_output( $entry->get_content(), 'content' ));
 		$info['author_ip'] = gwolle_gb_get_user_ip();
 		$info['author_origin'] = $entry->get_author_origin();
-		if ( $entry->get_ischecked() ) {
+		if ( $entry->get_status() === 'publish' ) {
 			$info['status'] = esc_html__('Checked', 'gwolle-gb');
-		} else {
+		} else if ( $entry->get_status() === 'moderate' ) {
 			$info['status'] = esc_html__('Unchecked', 'gwolle-gb');
-		}
-		if ( $entry->get_isspam() ) {
-			$info['status'] .= ', ' . esc_html__('Marked as Spam', 'gwolle-gb');
-		} else {
-			$info['status'] .= ', ' . esc_html__('Not marked as Spam', 'gwolle-gb');
+		} else if ( $entry->get_status() === 'spam' ) {
+			$info['status'] .= esc_html__('Marked as Spam', 'gwolle-gb');
 		}
 		// The last tags are bloginfo-based
 		$mailtags_count = count($mailtags);
@@ -155,8 +152,8 @@ add_action( 'gwolle_gb_save_entry_frontend', 'gwolle_gb_mail_moderators' );
  * @since 1.4.9
  */
 function gwolle_gb_mail_author( $entry ) {
-	$isspam = $entry->get_isspam();
-	if ( ! $isspam ) {
+
+	if ( $entry->get_status() !== 'spam' ) {
 		if ( get_option( 'gwolle_gb-mail_author', 'false' ) === 'true' ) {
 
 			// Set the Mail Content
@@ -201,7 +198,7 @@ Entry content:
 				if ( is_wp_error( $permalink ) ) {
 					$info['blog_url'] = get_bloginfo('wpurl') . '?p=' . $postid;
 				} else {
-					$info['blog_url'] = $permalink;
+					$info['blog_url'] = esc_url( $permalink );
 				}
 			} else {
 				$info['blog_url'] = get_bloginfo('wpurl');
@@ -242,7 +239,7 @@ function gwolle_gb_mail_author_on_moderation( $entry ) {
 		return;
 	}
 
-	if ( $entry->get_ischecked() === 1 && $entry->get_isspam() === 0 && $entry->get_istrash() === 0 ) {
+	if ( $entry->get_status() === 'publish' ) {
 
 		// Set the Mail Content
 		$mailtags = array( 'user_email', 'user_name', 'blog_name', 'blog_url', 'entry_content', 'date' );
@@ -286,7 +283,7 @@ Original entry posted on %date%:
 			if ( is_wp_error( $permalink ) ) {
 				$info['blog_url'] = get_bloginfo('wpurl') . '?p=' . $postid;
 			} else {
-				$info['blog_url'] = $permalink;
+				$info['blog_url'] = esc_url( $permalink );
 			}
 		} else {
 			$info['blog_url'] = get_bloginfo('wpurl');
@@ -321,8 +318,8 @@ Original entry posted on %date%:
  * @since 1.4.9
  */
 function gwolle_gb_mail_author_on_admin_reply( $entry ) {
-	$isspam = $entry->get_isspam();
-	if ( ! $isspam ) {
+
+	if ( $entry->get_status() !== 'spam' ) {
 
 		// Set the Mail Content
 		$mailtags = array( 'user_email', 'user_name', 'blog_name', 'blog_url', 'admin_reply', 'entry_content', 'date' );
@@ -368,7 +365,7 @@ Original entry posted on %date%:
 			if ( is_wp_error( $permalink ) ) {
 				$info['blog_url'] = get_bloginfo('wpurl') . '?p=' . $postid;
 			} else {
-				$info['blog_url'] = $permalink;
+				$info['blog_url'] = esc_url( $permalink );
 			}
 		} else {
 			$info['blog_url'] = get_bloginfo('wpurl');
@@ -467,9 +464,8 @@ function gwolle_gb_gwolle_gb_check_by_email() {
 		die();
 	}
 
-	if ( $entry->get_ischecked() === 0 || $entry->get_isspam() === 1 ) {
-		$entry->set_ischecked( true );
-		$entry->set_isspam( false );
+	if ( $entry->get_status() === 'moderate' || $entry->get_status() === 'spam' ) {
+		$entry->set_status( 'publish' );
 		$user_id = get_current_user_id(); // returns 0 if no current user
 		$result = $entry->save();
 		if ( $result ) {
@@ -501,8 +497,8 @@ add_action( 'wp_ajax_nopriv_gwolle_gb_check_by_email', 'gwolle_gb_gwolle_gb_chec
  * @since 1.2.0
  */
 function gwolle_gb_addon_mail_moderators_report_abuse_v2( $entry, $reports ) {
-	$isspam = $entry->get_isspam();
-	if ( ! $isspam ) {
+
+	if ( $entry->get_status() !== 'spam' ) {
 		$subscribers = array();
 		$recipients = get_option('gwolle_gb-notifyByMail');
 		if ( strlen($recipients) > 0 ) {
@@ -569,7 +565,7 @@ Entry content:
 			if ( is_wp_error( $permalink ) ) {
 				$info['blog_url'] = get_bloginfo('wpurl') . '?p=' . $postid;
 			} else {
-				$info['blog_url'] = $permalink;
+				$info['blog_url'] = esc_url( $permalink );
 			}
 		} else {
 			$info['blog_url'] = get_bloginfo('wpurl');
@@ -580,9 +576,9 @@ Entry content:
 		$info['entry_management_url'] = $wpadmin . '?page=gwolle-gb/editor.php&entry_id=' . $entry->get_id();
 		$info['entry_content'] = gwolle_gb_format_values_for_mail(gwolle_gb_sanitize_output( $entry->get_content(), 'content' ));
 
-		if ( $entry->get_ischecked() ) {
+		if ( $entry->get_status() === 'publish' ) {
 			$info['status'] = esc_html__('Checked', 'gwolle-gb');
-		} else {
+		} else if ( $entry->get_status() === 'moderate' ) {
 			$info['status'] = esc_html__('Unchecked', 'gwolle-gb');
 		}
 		$info['reports'] = (string) $reports . ' (max 3)';

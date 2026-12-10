@@ -43,9 +43,7 @@ function gwolle_gb_addon_refresh_callback_v2() {
 		array(
 			'offset'      => 0,
 			'num_entries' => -1,
-			'checked'     => 'checked',
-			'trash'       => 'notrash',
-			'spam'        => 'nospam',
+			'status'      => 'publish',
 			'book_id'     => $book_id,
 			'date_query'  => array(
 				'datetime'  => $timestamp,

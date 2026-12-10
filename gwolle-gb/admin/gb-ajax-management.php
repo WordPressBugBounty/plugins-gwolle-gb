@@ -8,7 +8,6 @@
 if ( ! defined( 'ABSPATH' ) ) exit; // Exit if accessed directly
 
 
-
 /*
  * Add JavaScript to the admin Footer so we can do Ajax.
  */
@@ -24,7 +23,7 @@ function gwolle_gb_ajax_javascript() {
 	<script>
 	jQuery( document ).ready( function( $ ) {
 
-		// Page-entries.php Admin page Click events
+		// page-entries.php
 		jQuery( '#gwolle_gb_entries .gwolle_gb_actions a' ).on( 'click', function(event) {
 
 			// Do not do anything here...
@@ -45,9 +44,7 @@ function gwolle_gb_ajax_javascript() {
 			var entry_id = a_el_id;
 			entry_id = entry_id.replace(/uncheck_/,'');
 			entry_id = entry_id.replace(/check_/,'');
-			entry_id = entry_id.replace(/unspam_/,'');
 			entry_id = entry_id.replace(/spam_/,'');
-			entry_id = entry_id.replace(/untrash_/,'');
 			entry_id = entry_id.replace(/trash_/,'');
 			var setter = a_el_id.replace(new RegExp( "_" + entry_id, "g"), '');
 
@@ -71,63 +68,34 @@ function gwolle_gb_ajax_javascript() {
 				if ( response == setter ) { // We got what we wanted
 
 					// Countdown counter in admin menu, toolbar and top menu
-					if ( jQuery( 'tr#entry_' + entry_id ).hasClass('unchecked') && jQuery( 'tr#entry_' + entry_id ).hasClass('nospam') && jQuery( 'tr#entry_' + entry_id ).hasClass('notrash') ) {
-						var gwolle_gb_menu_counter = jQuery('li#toplevel_page_gwolle-gb-gwolle-gb a.menu-top span.awaiting-mod span').text();
-						var old_gwolle_gb_menu_counter = new Number( gwolle_gb_menu_counter );
-						var new_gwolle_gb_menu_counter = old_gwolle_gb_menu_counter - 1;
-						var new_gwolle_gb_menu_counter_str = new_gwolle_gb_menu_counter.toString();
-
-						jQuery('li#toplevel_page_gwolle-gb-gwolle-gb span.awaiting-mod span').text( new_gwolle_gb_menu_counter );
-						jQuery('li#wp-admin-bar-gwolle-gb span.awaiting-mod.pending-count').text( new_gwolle_gb_menu_counter );
-						jQuery('ul.subsubsub span.count.gwolle_gb_new').text( '(' + new_gwolle_gb_menu_counter_str + ')' );
-					}
+					var gwolle_gb_menu_counter = jQuery('li#toplevel_page_gwolle-gb-gwolle-gb a.menu-top span.awaiting-mod span').text();
+					var old_gwolle_gb_menu_counter = new Number( gwolle_gb_menu_counter );
+					var new_gwolle_gb_menu_counter = old_gwolle_gb_menu_counter - 1;
 
 					switch ( response ) {
-						// Possible classes: nospam notrash checked visible spam trash unchecked invisible
+						// Possible classes: checked visible spam trash unchecked invisible
 						case 'uncheck':
-							jQuery( 'tr#entry_' + entry_id ).addClass('unchecked').removeClass('checked');
+							jQuery( 'tr#entry_' + entry_id ).addClass('unchecked invisible').removeClass('checked visible spam trash');
 							break;
 						case 'check':
-							jQuery( 'tr#entry_' + entry_id ).addClass('checked').removeClass('unchecked');
-							break;
-						case 'unspam':
-							jQuery( 'tr#entry_' + entry_id ).addClass('nospam').removeClass('spam');
+							jQuery( 'tr#entry_' + entry_id ).addClass('checked visible').removeClass('unchecked invisible spam trash');
+							jQuery( 'li#toplevel_page_gwolle-gb-gwolle-gb span.awaiting-mod span' ).text( new_gwolle_gb_menu_counter );
+							jQuery( 'li#wp-admin-bar-gwolle-gb span.awaiting-mod.pending-count' ).text( new_gwolle_gb_menu_counter );
+							jQuery( 'ul.subsubsub span.count.gwolle_gb_new' ).text( '(' + new_gwolle_gb_menu_counter + ')' );
 							break;
 						case 'spam':
-							jQuery( 'tr#entry_' + entry_id ).addClass('spam').removeClass('nospam');
-							break;
-						case 'untrash':
-							jQuery( 'tr#entry_' + entry_id ).addClass('notrash').removeClass('trash');
+							jQuery( 'tr#entry_' + entry_id ).addClass('spam invisible').removeClass('checked visible trash');
 							break;
 						case 'trash':
-							jQuery( 'tr#entry_' + entry_id ).addClass('trash').removeClass('notrash');
+							jQuery( 'tr#entry_' + entry_id ).addClass('trash invisible').removeClass('checked visible spam');
 							break;
 						}
 
-					// Set to visible or invisible respectively
-					if ( jQuery( 'tr#entry_' + entry_id ).hasClass('checked') && jQuery( 'tr#entry_' + entry_id ).hasClass('nospam') && jQuery( 'tr#entry_' + entry_id ).hasClass('notrash') ) {
-						jQuery( 'tr#entry_' + entry_id ).addClass('visible').removeClass('invisible');
-					} else {
-						jQuery( 'tr#entry_' + entry_id ).addClass('invisible').removeClass('visible');
-					}
-
-					// Countup counter in admin menu, toolbar and top menu
-					if ( jQuery( 'tr#entry_' + entry_id ).hasClass('unchecked') && jQuery( 'tr#entry_' + entry_id ).hasClass('nospam') && jQuery( 'tr#entry_' + entry_id ).hasClass('notrash') ) {
-						var gwolle_gb_menu_counter = jQuery('li#toplevel_page_gwolle-gb-gwolle-gb a.menu-top span.awaiting-mod span').text();
-						var old_gwolle_gb_menu_counter = new Number( gwolle_gb_menu_counter );
-						var new_gwolle_gb_menu_counter = old_gwolle_gb_menu_counter + 1;
-						var new_gwolle_gb_menu_counter_str = new_gwolle_gb_menu_counter.toString();
-
-						jQuery('li#toplevel_page_gwolle-gb-gwolle-gb span.awaiting-mod span').text( new_gwolle_gb_menu_counter );
-						jQuery('li#wp-admin-bar-gwolle-gb span.awaiting-mod.pending-count').text( new_gwolle_gb_menu_counter );
-						jQuery('ul.subsubsub span.count.gwolle_gb_new').text( '(' + new_gwolle_gb_menu_counter_str + ')' );
-					}
-
+				} else if ( response === 'nochange' ) {
+					// do nothing, nothing was changed.
 				} else {
 					// Error or unexpected answer...
 					jQuery( 'tr#entry_' + entry_id + ' .gwolle_gb_ajax a' ).append(' (error)');
-					event.preventDefault();
-					return;
 				}
 
 				// Hide Ajax icon again
@@ -138,7 +106,7 @@ function gwolle_gb_ajax_javascript() {
 		});
 
 
-		// Page-editor.php Admin page Click events
+		// page-editor.php
 		jQuery( '#gwolle_gb_editor .gwolle_gb_actions a' ).on( 'click', function(event) {
 
 			// Do not do anything here...
@@ -154,9 +122,7 @@ function gwolle_gb_ajax_javascript() {
 			var entry_id = a_el_id;
 			entry_id = entry_id.replace(/uncheck_/,'');
 			entry_id = entry_id.replace(/check_/,'');
-			entry_id = entry_id.replace(/unspam_/,'');
 			entry_id = entry_id.replace(/spam_/,'');
-			entry_id = entry_id.replace(/untrash_/,'');
 			entry_id = entry_id.replace(/trash_/,'');
 			var setter = a_el_id.replace(new RegExp( "_" + entry_id, "g"), '');
 
@@ -180,82 +146,48 @@ function gwolle_gb_ajax_javascript() {
 				if ( response === setter ) { // We got what we wanted
 
 					// Countdown counter in admin menu, toolbar
-					if ( jQuery( '.gwolle_gb_actions' ).hasClass('unchecked') && jQuery( '.gwolle_gb_actions' ).hasClass('nospam') && jQuery( '.gwolle_gb_actions' ).hasClass('notrash') ) {
-						var gwolle_gb_menu_counter = jQuery('li#toplevel_page_gwolle-gb-gwolle-gb a.menu-top span.awaiting-mod span').text();
-						var old_gwolle_gb_menu_counter = new Number( gwolle_gb_menu_counter );
-						var new_gwolle_gb_menu_counter = old_gwolle_gb_menu_counter - 1;
-
-						jQuery('li#toplevel_page_gwolle-gb-gwolle-gb span.awaiting-mod span').text( new_gwolle_gb_menu_counter );
-						jQuery('li#wp-admin-bar-gwolle-gb span.awaiting-mod.pending-count').text( new_gwolle_gb_menu_counter );
-					}
+					var gwolle_gb_menu_counter = jQuery('li#toplevel_page_gwolle-gb-gwolle-gb a.menu-top span.awaiting-mod span').text();
+					var old_gwolle_gb_menu_counter = new Number( gwolle_gb_menu_counter );
+					var new_gwolle_gb_menu_counter = old_gwolle_gb_menu_counter - 1;
 
 					switch ( response ) {
-						// Possible classes: nospam notrash checked visible spam trash unchecked invisible
-						case 'uncheck':
-							jQuery( '.entry-icons' ).addClass('unchecked').removeClass('checked');
-							jQuery( '.gwolle_gb_actions' ).addClass('unchecked').removeClass('checked');
-							jQuery( 'input#ischecked' ).prop('checked', false);
-							break;
 						case 'check':
-							jQuery( '.entry-icons' ).addClass('checked').removeClass('unchecked');
-							jQuery( '.gwolle_gb_actions' ).addClass('checked').removeClass('unchecked');
-							jQuery( 'input#ischecked' ).prop('checked', true);
+							jQuery( 'input[name="gwolle_gb_status"]' ).val('publish');
+							jQuery( 'input.gwolle-gb-status-publish' ).prop('checked', true);
+							jQuery( 'label.gwolle-gb-remove' ).addClass('gwolle-gb-hide');
+							jQuery( '.gwolle-gb-editor-heading .h3-visible' ).css('display', 'block');
+							jQuery( '.gwolle-gb-editor-heading .h3-invisible' ).css('display', 'none');
+							jQuery( 'li#toplevel_page_gwolle-gb-gwolle-gb span.awaiting-mod span' ).text( new_gwolle_gb_menu_counter );
+							jQuery( 'li#wp-admin-bar-gwolle-gb span.awaiting-mod.pending-count' ).text( new_gwolle_gb_menu_counter );
 							break;
-						case 'unspam':
-							jQuery( '.entry-icons' ).addClass('nospam').removeClass('spam');
-							jQuery( '.gwolle_gb_actions' ).addClass('nospam').removeClass('spam');
-							jQuery( 'input#isspam' ).prop('checked', false);
+						case 'uncheck':
+							jQuery( 'input[name="gwolle_gb_status"]' ).val('moderate');
+							jQuery( 'input.gwolle-gb-status-moderate' ).prop('checked', true);
+							jQuery( 'label.gwolle-gb-remove' ).addClass('gwolle-gb-hide');
+							jQuery( '.gwolle-gb-editor-heading .h3-visible' ).css('display', 'none');
+							jQuery( '.gwolle-gb-editor-heading .h3-invisible' ).css('display', 'block');
 							break;
 						case 'spam':
-							jQuery( '.entry-icons' ).addClass('spam').removeClass('nospam');
-							jQuery( '.gwolle_gb_actions' ).addClass('spam').removeClass('nospam');
-							jQuery( 'input#isspam' ).prop('checked', true);
-							break;
-						case 'untrash':
-							jQuery( '.entry-icons' ).addClass('notrash').removeClass('trash');
-							jQuery( '.gwolle_gb_actions' ).addClass('notrash').removeClass('trash');
-							jQuery( 'input#istrash' ).prop('checked', false);
-
-							jQuery( 'input#remove' ).prop('checked', false);
-							jQuery( 'label.gwolle_gb_remove' ).addClass('gwolle-gb-hide');
+							jQuery( 'input[name="gwolle_gb_status"]' ).val('spam');
+							jQuery( 'input.gwolle-gb-status-spam' ).prop('checked', true);
+							jQuery( 'label.gwolle-gb-remove' ).addClass('gwolle-gb-hide');
+							jQuery( '.gwolle-gb-editor-heading .h3-visible' ).css('display', 'none');
+							jQuery( '.gwolle-gb-editor-heading .h3-invisible' ).css('display', 'block');
 							break;
 						case 'trash':
-							jQuery( '.entry-icons' ).addClass('trash').removeClass('notrash');
-							jQuery( '.gwolle_gb_actions' ).addClass('trash').removeClass('notrash');
-							jQuery( 'input#istrash' ).prop('checked', true);
-
-							jQuery( 'label.gwolle_gb_remove' ).removeClass('gwolle-gb-hide');
+							jQuery( 'input[name="gwolle_gb_status"]' ).val('trash');
+							jQuery( 'input.gwolle-gb-status-trash' ).prop('checked', true);
+							jQuery( 'label.gwolle-gb-remove' ).removeClass('gwolle-gb-hide');
+							jQuery( '.gwolle-gb-editor-heading .h3-visible' ).css('display', 'none');
+							jQuery( '.gwolle-gb-editor-heading .h3-invisible' ).css('display', 'block');
 							break;
 						}
 
-					// Set to visible or invisible respectively
-					if ( jQuery( '.gwolle_gb_actions' ).hasClass('checked') && jQuery( '.gwolle_gb_actions' ).hasClass('nospam') && jQuery( '.gwolle_gb_actions' ).hasClass('notrash') ) {
-						jQuery( '.entry-icons' ).addClass('visible').removeClass('invisible');
-						jQuery( '.gwolle_gb_actions' ).addClass('visible').removeClass('invisible');
-						jQuery( '.h3-invisible' ).css('display', 'none');
-						jQuery( '.h3-visible' ).css('display', 'block');
-					} else {
-						jQuery( '.entry-icons' ).addClass('invisible').removeClass('visible');
-						jQuery( '.gwolle_gb_actions' ).addClass('invisible').removeClass('visible');
-						jQuery( '.h3-visible' ).css('display', 'none');
-						jQuery( '.h3-invisible' ).css('display', 'block');
-					}
-
-					// Countup counter in admin menu, toolbar
-					if ( jQuery( '.gwolle_gb_actions' ).hasClass('unchecked') && jQuery( '.gwolle_gb_actions' ).hasClass('nospam') && jQuery( '.gwolle_gb_actions' ).hasClass('notrash') ) {
-						var gwolle_gb_menu_counter = jQuery('li#toplevel_page_gwolle-gb-gwolle-gb a.menu-top span.awaiting-mod span').text();
-						var old_gwolle_gb_menu_counter = new Number( gwolle_gb_menu_counter );
-						var new_gwolle_gb_menu_counter = old_gwolle_gb_menu_counter + 1;
-
-						jQuery('li#toplevel_page_gwolle-gb-gwolle-gb span.awaiting-mod span').text( new_gwolle_gb_menu_counter );
-						jQuery('li#wp-admin-bar-gwolle-gb span.awaiting-mod.pending-count').text( new_gwolle_gb_menu_counter );
-					}
-
+				} else if ( response === 'nochange' ) {
+					// do nothing, nothing was changed.
 				} else {
 					// Error or unexpected answer...
 					jQuery( '.gwolle_gb_ajax a' ).append(' (error)');
-					event.preventDefault();
-					return;
 				}
 
 				// Hide Ajax icon again
@@ -266,7 +198,7 @@ function gwolle_gb_ajax_javascript() {
 		});
 
 
-		// Dashboard Widget Click events
+		// Dashboard Widget
 		jQuery( '#gwolle_gb_dashboard .row-actions a' ).on( 'click', function(event) {
 
 			// Do not do anything here...
@@ -364,11 +296,12 @@ function gwolle_gb_ajax_callback() {
 			die();
 		}
 
+		$old_status = $entry->get_status();
 
 		switch ($setter) {
 			case 'uncheck':
-				if ( $entry->get_ischecked() === 1 ) {
-					$entry->set_ischecked( false );
+				if ( $old_status !== 'moderate' ) {
+					$entry->set_status( 'moderate' );
 					$result = $entry->save();
 					if ($result ) {
 						$response = 'uncheck';
@@ -382,8 +315,8 @@ function gwolle_gb_ajax_callback() {
 				break;
 
 			case 'check':
-				if ( $entry->get_ischecked() === 0 ) {
-					$entry->set_ischecked( true );
+				if ( $old_status !== 'publish' ) {
+					$entry->set_status( 'publish' );
 					$user_id = get_current_user_id(); // returns 0 if no current user
 					$entry->set_checkedby( $user_id );
 					$result = $entry->save();
@@ -399,26 +332,9 @@ function gwolle_gb_ajax_callback() {
 				}
 				break;
 
-			case 'unspam':
-				if ( $entry->get_isspam() === 1 ) {
-					$entry->set_isspam( false );
-					$result = $entry->save();
-					if ($result ) {
-						$response = 'unspam';
-						gwolle_gb_add_log_entry( $entry->get_id(), 'marked-as-not-spam' );
-						gwolle_gb_mail_author_on_moderation( $entry );
-						gwolle_gb_akismet( $entry, 'submit-ham' );
-					} else {
-						$response = 'error';
-					}
-				} else {
-					$response = 'nochange';
-				}
-				break;
-
 			case 'spam':
-				if ( $entry->get_isspam() === 0 ) {
-					$entry->set_isspam( true );
+				if ( $old_status !== 'spam' ) {
+					$entry->set_status( 'spam' );
 					$result = $entry->save();
 					if ($result ) {
 						$response = 'spam';
@@ -432,25 +348,9 @@ function gwolle_gb_ajax_callback() {
 				}
 				break;
 
-			case 'untrash':
-				if ( $entry->get_istrash() === 1 ) {
-					$entry->set_istrash( false );
-					$result = $entry->save();
-					if ($result ) {
-						$response = 'untrash';
-						gwolle_gb_add_log_entry( $entry->get_id(), 'entry-untrashed' );
-						gwolle_gb_mail_author_on_moderation( $entry );
-					} else {
-						$response = 'error';
-					}
-				} else {
-					$response = 'nochange';
-				}
-				break;
-
 			case 'trash':
-				if ( $entry->get_istrash() === 0 ) {
-					$entry->set_istrash( true );
+				if ( $old_status !== 'trash' ) {
+					$entry->set_status( 'trash' );
 					$result = $entry->save();
 					if ($result ) {
 						$response = 'trash';

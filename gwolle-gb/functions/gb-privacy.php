@@ -172,7 +172,7 @@ function gwolle_gb_personal_data_exporter( $email_address, $page = 1 ) {
 						$permalink = $books["$book_id"]['permalink'];
 						$permalink = add_query_arg( 'entry_id', $entry_id, $permalink );
 					}
-					if ( $entry->get_ischecked() === 1 && $entry->get_isspam() === 0 && $entry->get_istrash() === 0 && strlen( $permalink ) > 0 ) {
+					if ( $entry->get_status() === 'publish' && strlen( $permalink ) > 0 ) {
 						$value = sprintf(
 							'<a href="%s" target="_blank" rel="noreferrer noopener">%s</a>',
 							esc_url( $permalink ),

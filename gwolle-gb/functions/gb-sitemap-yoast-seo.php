@@ -39,9 +39,7 @@ class WPSEO_Gwolle_GB_Sitemap_Provider_v2 implements WPSEO_Sitemap_Provider {
 			array(
 				'offset'      => 0,
 				'num_entries' => 1,
-				'checked'     => 'checked',
-				'trash'       => 'notrash',
-				'spam'        => 'nospam',
+				'status'      => 'publish',
 			)
 		);
 
@@ -109,9 +107,7 @@ class WPSEO_Gwolle_GB_Sitemap_Provider_v2 implements WPSEO_Sitemap_Provider {
 				array(
 					'offset'      => 0,
 					'num_entries' => 1,
-					'checked'     => 'checked',
-					'trash'       => 'notrash',
-					'spam'        => 'nospam',
+					'status'      => 'publish',
 					'book_id'     => $book_id,
 				)
 			);
@@ -132,9 +128,7 @@ class WPSEO_Gwolle_GB_Sitemap_Provider_v2 implements WPSEO_Sitemap_Provider {
 			if ( false === $entries_total ) {
 				$entries_total = gwolle_gb_get_entry_count(
 					array(
-						'checked' => 'checked',
-						'trash'   => 'notrash',
-						'spam'    => 'nospam',
+						'status'  => 'publish',
 						'book_id' => $book_id,
 					)
 				);

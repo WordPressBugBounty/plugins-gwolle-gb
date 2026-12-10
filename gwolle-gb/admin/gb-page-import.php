@@ -2,7 +2,6 @@
 /*
  * Lets the user import guestbook entries from other plugins.
  * Currently supported:
- * - DMSGuestbook (https://wordpress.org/plugins/dmsguestbook/).
  * - WordPress comments from a page, post or just all.
  * - Gwolle-GB through a CSV-file.
  */
@@ -52,7 +51,6 @@ function gwolle_gb_page_import() {
 				<?php
 				add_meta_box( 'gwolle_gb_import_postbox_gwolle', esc_html__('Import guestbook entries from Gwolle-GB', 'gwolle-gb'), 'gwolle_gb_import_postbox_gwolle', 'gwolle_gb_import', 'normal' );
 				add_meta_box( 'gwolle_gb_import_postbox_wp', esc_html__('Import guestbook entries from WordPress comments', 'gwolle-gb'), 'gwolle_gb_import_postbox_wp', 'gwolle_gb_import', 'normal' );
-				add_meta_box( 'gwolle_gb_import_postbox_dms', esc_html__('Import guestbook entries from DMSGuestbook', 'gwolle-gb'), 'gwolle_gb_import_postbox_dms', 'gwolle_gb_import', 'normal' );
 
 				do_meta_boxes( 'gwolle_gb_import', 'normal', '' );
 				?>
@@ -60,83 +58,6 @@ function gwolle_gb_page_import() {
 		</div>
 
 	</div><?php
-}
-
-
-/*
- * Metabox with form for import from DMS Guestbook.
- */
-function gwolle_gb_import_postbox_dms() {
-	global $wpdb;
-	?>
-	<form name="gwolle_gb_import_dms" id="gwolle_gb_import_dms" method="POST" action="#" accept-charset="UTF-8">
-		<input type="hidden" name="gwolle_gb_page" value="gwolle_gb_import" />
-
-		<?php
-		/* Nonce */
-		$nonce = wp_create_nonce( 'gwolle_gb_page_import_dms' );
-		echo '<input type="hidden" id="gwolle_gb_wpnonce_dms" name="gwolle_gb_wpnonce_dms" value="' . esc_attr( $nonce ) . '" />';
-
-		// Does the table of DMSGuestbook exist?
-		$sql = "
-			SHOW
-			TABLES
-			LIKE '" . $wpdb->prefix . "dmsguestbook'";
-		$found_tables = $wpdb->get_results( $sql, ARRAY_A );
-
-		$count = 0;
-		if ( isset($found_tables[0]) && in_array( $wpdb->prefix . 'dmsguestbook', $found_tables[0] ) ) {
-			// Get entry count
-			$sql = "
-				SELECT
-					COUNT(id) AS count
-				FROM
-					" . $wpdb->prefix . "dmsguestbook";
-
-			$data = $wpdb->get_results( $sql, ARRAY_A );
-
-			$count = (int) $data[0]['count'];
-		}
-
-		if ( isset($found_tables[0]) && in_array( $wpdb->prefix . 'dmsguestbook', $found_tables[0] ) ) { ?>
-			<div>
-				<?php
-				/* translators: %s is the number of entries */
-				echo sprintf( _n('%s entry was found and will be imported.', ' %s entries were found and will be imported.', (int) $count, 'gwolle-gb'), (int) $count ); ?>
-			</div>
-			<div>
-				<?php esc_html_e('The importer will preserve the following data per entry:', 'gwolle-gb'); ?>
-				<ul class="ul-disc">
-					<li><?php esc_html_e('Name', 'gwolle-gb'); ?></li>
-					<li><?php esc_html_e('E-Mail address', 'gwolle-gb'); ?></li>
-					<li><?php esc_html_e('URL/Website', 'gwolle-gb'); ?></li>
-					<li><?php esc_html_e('Date of the entry', 'gwolle-gb'); ?></li>
-					<li><?php esc_html_e('IP address', 'gwolle-gb'); ?></li>
-					<li><?php esc_html_e('Message', 'gwolle-gb'); ?></li>
-					<li><?php esc_html_e('"is spam" flag', 'gwolle-gb'); ?></li>
-					<li><?php esc_html_e('"is checked" flag', 'gwolle-gb'); ?></li>
-				</ul>
-				<?php
-				/* translators: %s is for bold text */
-				echo sprintf( esc_html__('However, data such as HTML formatting is not supported by Gwolle-GB and %swill not%s be imported.', 'gwolle-gb'), '<strong>', '</strong>' ); ?>
-				<br />
-				<?php esc_html_e('The importer does not delete any data, so you can go back whenever you want.', 'gwolle-gb'); ?>
-			</div>
-
-			<p>
-				<label for="gwolle_gb_dmsguestbook" class="selectit">
-					<input id="gwolle_gb_dmsguestbook" name="gwolle_gb_dmsguestbook" type="checkbox" />
-					<?php esc_html_e('Import all entries from DMSGuestbook.', 'gwolle-gb'); ?>
-				</label>
-			</p>
-			<p>
-				<input name="start_import_dms" id="start_import_dms" type="submit" class="button" disabled value="<?php esc_attr_e('Start import', 'gwolle-gb'); ?>">
-			</p><?php
-		} else {
-			echo '<div>' . esc_html__('DMSGuestbook was not found.', 'gwolle-gb') . '</div>';
-		} ?>
-	</form>
-	<?php
 }
 
 
@@ -314,88 +235,7 @@ function gwolle_gb_page_import_post() {
 
 	if ( isset( $_POST['gwolle_gb_page']) && $_POST['gwolle_gb_page'] === 'gwolle_gb_import' ) {
 
-		if (isset($_POST['start_import_dms'])) {
-
-			/* Check Nonce */
-			$verified = false;
-			if ( isset($_POST['gwolle_gb_wpnonce_dms']) ) {
-				$verified = wp_verify_nonce( sanitize_text_field( wp_unslash( $_POST['gwolle_gb_wpnonce_dms'] ) ), 'gwolle_gb_page_import_dms' );
-			}
-			if ( $verified === false ) {
-				// Nonce is invalid.
-				gwolle_gb_add_message( '<p>' . esc_html__('The Nonce did not validate. Please reload the page and try again.', 'gwolle-gb') . '</p>', true, false);
-				return;
-			}
-
-			// Import all entries from DMSGuestbook
-			// Does the table of DMSGuestbook exist?
-			$sql = "
-				SHOW
-				TABLES
-				LIKE '" . $wpdb->prefix . "dmsguestbook'";
-			$found_tables = $wpdb->get_results( $sql, ARRAY_A );
-
-			if ( isset($found_tables[0]) && in_array( $wpdb->prefix . 'dmsguestbook', $found_tables[0] ) ) {
-				$result = $wpdb->get_results("
-					SELECT
-						`name`,
-						`email`,
-						`url`,
-						`date`,
-						`ip`,
-						`message`,
-						`spam`,
-						`additional`,
-						`flag`
-					FROM
-						" . $wpdb->prefix . "dmsguestbook
-					ORDER BY
-						date ASC
-					", ARRAY_A);
-
-				if ( is_array($result) && ! empty($result) ) {
-
-					$saved = 0;
-					foreach ($result as $entry_data) {
-
-						/* New Instance of gwolle_gb_entry. */
-						$entry = new gwolle_gb_entry();
-
-						/* Set the data in the instance */
-						$entry->set_isspam( $entry_data['spam'] );
-						$entry->set_ischecked( true );
-						$entry->set_istrash( $entry_data['flag'] );
-						$entry->set_content( $entry_data['message'] );
-						$entry->set_datetime( $entry_data['date'] );
-						$entry->set_author_name( $entry_data['name'] );
-						$entry->set_author_email( $entry_data['email'] );
-						$entry->set_author_ip( $entry_data['ip'] );
-						$entry->set_author_website( $entry_data['url'] );
-
-						/* Save the instance */
-						$save = $entry->save();
-						if ( $save ) {
-							// We have been saved to the Database
-							gwolle_gb_add_log_entry( $entry->get_id(), 'imported-from-dmsguestbook' );
-							$saved++;
-						}
-					}
-					if ( $saved === 0 ) {
-						gwolle_gb_add_message( '<p>' . esc_html__("I'm sorry, but I wasn't able to import entries from DMSGuestbook successfully.", 'gwolle-gb') . '</p>', true, false);
-					} else if ( $saved === 1 || $saved > 1 ) {
-						do_action( 'gwolle_gb_save_entry_admin', $entry );
-						/* translators: %s is the number of entries */
-						gwolle_gb_add_message( '<p>' . sprintf( _n('%s entry imported successfully from DMSGuestbook.', '%s entries imported successfully from DMSGuestbook.', $saved, 'gwolle-gb'), $saved ) . '</p>', false, false);
-					}
-				} else {
-					/* translators: %s is for bold text */
-					gwolle_gb_add_message( '<p>' . sprintf( esc_html__("%sNothing to import.%s The guestbook you've chosen does not contain any entries.", 'gwolle-gb'), '<strong>', '</strong>' ) . '</p>', true, false);
-				}
-			} else {
-				gwolle_gb_add_message( '<p>' . esc_html__("I'm sorry, but I wasn't able to find the MySQL table of DMSGuestbook.", 'gwolle-gb') . '</p>', true, false);
-			}
-
-		} else if (isset($_POST['start_import_wp'])) {
+		if (isset($_POST['start_import_wp'])) {
 
 			/* Check Nonce */
 			$verified = false;
@@ -442,8 +282,11 @@ function gwolle_gb_page_import_post() {
 						$entry = new gwolle_gb_entry();
 
 						/* Set the data in the instance */
-
-						$entry->set_ischecked( $comment->comment_approved );
+						if ( $comment->comment_approved ) {
+							$entry->set_status( 'publish' );
+						} else {
+							$entry->set_status( 'moderate' );
+						}
 						$entry->set_content( $comment->comment_content );
 						$entry->set_datetime( strtotime( $comment->comment_date ) );
 						$entry->set_author_name( $comment->comment_author );
@@ -584,7 +427,25 @@ function gwolle_gb_page_import_post() {
 									'book_id',
 									'meta_fields',
 								);
-								if ( $data !== $testrow_1_0 && $data !== $testrow_1_4_1 && $data !== $testrow_1_4_8 && $data !== $testrow_2_3_9 && $data !== $testrow_2_4_0 ) {
+								$testrow_5_2_0 = array(
+									'id',
+									'author_name',
+									'author_email',
+									'author_origin',
+									'author_website',
+									'author_ip',
+									'author_host',
+									'content',
+									'datetime',
+									'isspam',
+									'ischecked',
+									'istrash',
+									'admin_reply',
+									'book_id',
+									'meta_fields',
+									'status',
+								);
+								if ( $data !== $testrow_1_0 && $data !== $testrow_1_4_1 && $data !== $testrow_1_4_8 && $data !== $testrow_2_3_9 && $data !== $testrow_2_4_0 && $data !== $testrow_5_2_0 ) {
 									gwolle_gb_add_message( '<p>' . esc_html__('It seems your CSV file is from an export that is not compatible with this version of Gwolle-GB.', 'gwolle-gb') . '</p>', true, false);
 									break;
 								}
@@ -592,7 +453,7 @@ function gwolle_gb_page_import_post() {
 								continue;
 							}
 
-							if ( $num !== 12 && $num !== 13 && $num !== 14 && $num !== 15 ) {
+							if ( $num !== 12 && $num !== 13 && $num !== 14 && $num !== 15 && $num !== 16 ) {
 								gwolle_gb_add_message( '<p>' . esc_html__('Your data seems to be corrupt. Import failed.', 'gwolle-gb') . '</p>', true, false);
 								break;
 							}
@@ -615,18 +476,38 @@ function gwolle_gb_page_import_post() {
 							$entry->set_author_host( $data[6] );
 							$entry->set_content( $data[7] );
 							$entry->set_datetime( $data[8] );
-							$entry->set_isspam( $data[9] );
-							$entry->set_ischecked( $data[10] );
-							$entry->set_istrash( $data[11] );
+							//$entry->set_isspam( $data[9] ); // deprecated, use set_status(), see below
+							//$entry->set_ischecked( $data[10] ); // deprecated, use set_status(), see below
+							//$entry->set_istrash( $data[11] ); // deprecated, use set_status(), see below
 							if ( isset( $data[12] ) ) {
-								$entry->set_admin_reply( $data[12] ); // admin_reply is only since 1.4.8
+								$entry->set_admin_reply( $data[12] ); // admin_reply is since 1.4.8
 							}
 							if ( isset( $data[13] ) ) {
-								$entry->set_book_id( $data[13] ); // book_id is only since 2.3.9
+								$entry->set_book_id( $data[13] ); // book_id is since 2.3.9
 							}
 							$metas = ''; // reset
 							if ( isset( $data[14] ) ) {
-								$metas = $data[14]; // meta fields is only since 2.4.0
+								$metas = $data[14]; // meta fields is since 2.4.0
+							}
+							if ( isset( $data[15] ) ) {
+								$entry->set_status( $data[15] ); // status is since 5.2.0
+							} else {
+								$entry->set_status( 'upgrade' );
+							}
+							// upgrade status immediately, no need to wait.
+							if ( $entry->get_status() === 'upgrade' ) {
+								if ($data[10] == 1 && $data[9] == 0 && $data[11] == 0 ) {
+									$status = 'publish';
+								} else if ($data[10] == 0 && $data[9] == 0 && $data[11] == 0 ) {
+									$status = 'moderate';
+								} else if ($data[9] == 1) {
+									$status = 'spam';
+								} else if ($data[11] == 1) {
+									$status = 'trash';
+								} else {
+									$status = 'moderate';
+								}
+								$entry->set_status( $status );
 							}
 
 							// Support author ID, based on email address.

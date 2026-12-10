@@ -85,7 +85,7 @@ function gwolle_gb_blocklist( $entry ) {
 	}
 
 	if ( $send_to_moderation === true ) {
-		$entry->set_ischecked( false );
+		$entry->set_status( 'moderate' );
 	}
 
 	return $entry;

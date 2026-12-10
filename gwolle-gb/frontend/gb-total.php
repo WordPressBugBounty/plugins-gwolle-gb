@@ -42,9 +42,7 @@ function gwolle_gb_get_total_entries( $html, $args ) {
 	if ( $is_search ) {
 		$entries_total = gwolle_gb_get_entry_count_from_search(
 			array(
-				'checked' => 'checked',
-				'trash'   => 'notrash',
-				'spam'    => 'nospam',
+				'status'  => 'publish',
 				'book_id' => $args['book_id'],
 			)
 		);
@@ -54,9 +52,7 @@ function gwolle_gb_get_total_entries( $html, $args ) {
 		if ( false === $entries_total ) {
 			$entries_total = gwolle_gb_get_entry_count(
 				array(
-					'checked' => 'checked',
-					'trash'   => 'notrash',
-					'spam'    => 'nospam',
+					'status'  => 'publish',
 					'book_id' => $args['book_id'],
 				)
 			);

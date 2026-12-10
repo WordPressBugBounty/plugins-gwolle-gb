@@ -85,12 +85,13 @@ function gwolle_gb_export_postbox() {
 			<li><?php esc_html_e('IP address', 'gwolle-gb'); ?></li>
 			<li><?php esc_html_e('Host address', 'gwolle-gb'); ?></li>
 			<li><?php esc_html_e('Message', 'gwolle-gb'); ?></li>
-			<li><?php esc_html_e('"is checked" flag', 'gwolle-gb'); ?></li>
-			<li><?php esc_html_e('"is spam" flag', 'gwolle-gb'); ?></li>
-			<li><?php esc_html_e('"is trash" flag', 'gwolle-gb'); ?></li>
+			<li><?php esc_html_e('"is checked" flag (deprecated)', 'gwolle-gb'); ?></li>
+			<li><?php esc_html_e('"is spam" flag (deprecated)', 'gwolle-gb'); ?></li>
+			<li><?php esc_html_e('"is trash" flag (deprecated)', 'gwolle-gb'); ?></li>
 			<li><?php esc_html_e('Admin Reply', 'gwolle-gb'); ?></li>
 			<li><?php esc_html_e('Book ID', 'gwolle-gb'); ?></li>
 			<li><?php esc_html_e('Meta Fields', 'gwolle-gb'); ?></li>
+			<li><?php esc_html_e('Status', 'gwolle-gb'); ?></li>
 		</ul>
 		<?php esc_html_e('The exporter does not delete any data, so your data will still be here.', 'gwolle-gb'); ?>
 
@@ -188,9 +189,20 @@ function gwolle_gb_export_callback() {
 				'admin_reply',
 				'book_id',
 				'meta_fields',
+				'status',
 			));
 
 		foreach ( $entries as $entry ) {
+
+			$ischecked = 0;
+			$isspam = 0;
+			$istrash = 0;
+			if ( $entry->get_status() === 'upgrade' ) {
+				// these will give PHP warnings, while these are not needed anymore since v5.2.0.
+				$ischecked = $entry->get_ischecked();
+				$isspam = $entry->get_isspam();
+				$istrash = $entry->get_istrash();
+			}
 
 			$row = array();
 
@@ -203,15 +215,17 @@ function gwolle_gb_export_callback() {
 			$row[] = $entry->get_author_host();
 			$row[] = addslashes($entry->get_content());
 			$row[] = $entry->get_datetime();
-			$row[] = $entry->get_isspam();
-			$row[] = $entry->get_ischecked();
-			$row[] = $entry->get_istrash();
+			$row[] = $isspam;
+			$row[] = $ischecked;
+			$row[] = $istrash;
 			$row[] = $entry->get_admin_reply();
 			$row[] = $entry->get_book_id();
 
 			$meta = gwolle_gb_addon_get_meta_v2( $entry->get_id(), '' );
 			$meta = serialize( $meta );
 			$row[] = $meta;
+
+			$row[] = $entry->get_status();
 
 			fputcsv($output, $row, ',', '"');
 
@@ -349,9 +363,20 @@ function gwolle_gb_export_user_callback() {
 				'admin_reply',
 				'book_id',
 				'meta_fields',
+				'status',
 			));
 
 		foreach ( $entries as $entry ) {
+
+			$ischecked = 0;
+			$isspam = 0;
+			$istrash = 0;
+			if ( $entry->get_status() === 'upgrade' ) {
+				// these will give PHP warnings, while these are not needed anymore since v5.2.0.
+				$ischecked = $entry->get_ischecked();
+				$isspam = $entry->get_isspam();
+				$istrash = $entry->get_istrash();
+			}
 
 			$row = array();
 
@@ -364,15 +389,17 @@ function gwolle_gb_export_user_callback() {
 			$row[] = $entry->get_author_host();
 			$row[] = addslashes($entry->get_content());
 			$row[] = $entry->get_datetime();
-			$row[] = $entry->get_isspam();
-			$row[] = $entry->get_ischecked();
-			$row[] = $entry->get_istrash();
+			$row[] = $isspam;
+			$row[] = $ischecked;
+			$row[] = $istrash;
 			$row[] = $entry->get_admin_reply();
 			$row[] = $entry->get_book_id();
 
 			$meta = gwolle_gb_addon_get_meta_v2( $entry->get_id(), '' );
 			$meta = serialize( $meta );
 			$row[] = $meta;
+
+			$row[] = $entry->get_status();
 
 			fputcsv($output, $row, ',', '"');
 

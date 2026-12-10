@@ -24,7 +24,7 @@ function gwolle_gb_form_ajax_callback() {
 		$entry = new gwolle_gb_entry();
 		$result = $entry->load( $saved );
 		if ( $result ) {
-			if ( $entry->get_isspam() === 1 || $entry->get_istrash() === 1 || $entry->get_ischecked() === 0 ) {
+			if ( $entry->get_status() !== 'publish' ) {
 
 				// Invisible.
 

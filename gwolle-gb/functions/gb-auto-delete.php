@@ -56,8 +56,7 @@ function gwolle_gb_addon_auto_delete_v2() {
 
 			$entries = gwolle_gb_get_entries(array(
 				'num_entries' => 20,
-				'trash'       => 'notrash',
-				'spam'        => 'nospam',
+				'status'      => 'publish',
 				'date_query'  => array(
 					'datetime'  => $timestamp,
 					'before'    => true,
@@ -66,7 +65,7 @@ function gwolle_gb_addon_auto_delete_v2() {
 			if ( is_array($entries) && ! empty($entries) ) {
 				foreach ( $entries as $entry ) {
 					// Set to trash
-					$entry->set_istrash( true );
+					$entry->set_status( 'trash' );
 
 					// Save entry, returns the id of the entry.
 					$save = $entry->save();

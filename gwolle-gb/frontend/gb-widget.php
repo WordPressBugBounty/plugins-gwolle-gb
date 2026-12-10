@@ -118,9 +118,7 @@ if (function_exists('register_sidebar') && class_exists('WP_Widget')) {
 				$entries = gwolle_gb_get_entries(
 					array(
 						'num_entries'   => $num_entries,
-						'checked'       => 'checked',
-						'trash'         => 'notrash',
-						'spam'          => 'nospam',
+						'status'        => 'publish',
 						'book_id'       => $book_id,
 						'no_moderators' => $no_mod,
 						)

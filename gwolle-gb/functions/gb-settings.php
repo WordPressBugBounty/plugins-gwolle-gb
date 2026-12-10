@@ -51,6 +51,7 @@ function gwolle_gb_register_settings() {
 	register_setting( 'gwolle_gb_options', 'gwolle_gb-showLineBreaks',          'sanitize_text_field' ); // 'false'
 	register_setting( 'gwolle_gb_options', 'gwolle_gb-showSmilies',             'sanitize_text_field' ); // 'true'
 	register_setting( 'gwolle_gb_options', 'gwolle_gb-timeout',                 'sanitize_text_field' ); // 'true'
+	register_setting( 'gwolle_gb_options', 'gwolle_gb-upgrade_status',          'sanitize_text_field' ); // 'done'
 	register_setting( 'gwolle_gb_options', 'gwolle_gb_version',                 'sanitize_text_field' ); // string, mind the underscore
 }
 add_action( 'admin_init', 'gwolle_gb_register_settings' );

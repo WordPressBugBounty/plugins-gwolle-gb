@@ -40,7 +40,7 @@ function gwolle_gb_frontend_read( $shortcode_atts, $shortcode ) {
 		if ( ! $result ) {
 			// No entry loaded.
 			$output .= esc_html__( 'Sorry, but this entry does not seem to exist.', 'gwolle-gb' );
-		} else if ( $entry->get_isspam() === 1 || $entry->get_istrash() === 1 || $entry->get_ischecked() === 0 ) {
+		} else if ( $entry->get_status() !== 'publish' ) {
 			// Not visible.
 			$output .= esc_html__( 'Sorry, but this entry does not seem to exist.', 'gwolle-gb' );
 		} else if ( $entry_book_id !== (int) $shortcode_atts['book_id'] ) {
@@ -78,9 +78,7 @@ function gwolle_gb_frontend_read( $shortcode_atts, $shortcode ) {
 	if ( $is_search ) {
 		$entries_total = gwolle_gb_get_entry_count_from_search(
 			array(
-				'checked' => 'checked',
-				'trash'   => 'notrash',
-				'spam'    => 'nospam',
+				'status' => 'publish',
 				'book_id' => $shortcode_atts['book_id'],
 			)
 		);
@@ -91,9 +89,7 @@ function gwolle_gb_frontend_read( $shortcode_atts, $shortcode ) {
 		if ( false === $entries_total ) {
 			$entries_total = gwolle_gb_get_entry_count(
 				array(
-					'checked' => 'checked',
-					'trash'   => 'notrash',
-					'spam'    => 'nospam',
+					'status' => 'publish',
 					'book_id' => $shortcode_atts['book_id'],
 				)
 			);
@@ -132,9 +128,7 @@ function gwolle_gb_frontend_read( $shortcode_atts, $shortcode ) {
 			array(
 				'offset'      => $offset,
 				'num_entries' => $num_entries,
-				'checked'     => 'checked',
-				'trash'       => 'notrash',
-				'spam'        => 'nospam',
+				'status'      => 'publish',
 				'book_id'     => $shortcode_atts['book_id'],
 			)
 		);
@@ -143,9 +137,7 @@ function gwolle_gb_frontend_read( $shortcode_atts, $shortcode ) {
 			array(
 				'offset'      => 0,
 				'num_entries' => -1,
-				'checked'     => 'checked',
-				'trash'       => 'notrash',
-				'spam'        => 'nospam',
+				'status'      => 'publish',
 				'book_id'     => $shortcode_atts['book_id'],
 			)
 		);
@@ -155,9 +147,7 @@ function gwolle_gb_frontend_read( $shortcode_atts, $shortcode ) {
 			array(
 				'offset'      => 0,
 				'num_entries' => -1,
-				'checked'     => 'checked',
-				'trash'       => 'notrash',
-				'spam'        => 'nospam',
+				'status'      => 'publish',
 				'book_id'     => $shortcode_atts['book_id'],
 			)
 		);
@@ -167,9 +157,7 @@ function gwolle_gb_frontend_read( $shortcode_atts, $shortcode ) {
 			array(
 				'offset'      => $offset,
 				'num_entries' => $num_entries,
-				'checked'     => 'checked',
-				'trash'       => 'notrash',
-				'spam'        => 'nospam',
+				'status'      => 'publish',
 				'book_id'     => $shortcode_atts['book_id'],
 			)
 		);
@@ -199,9 +187,7 @@ function gwolle_gb_frontend_read( $shortcode_atts, $shortcode ) {
 		';
 
 		$args = array(
-				'checked' => 'checked',
-				'trash'   => 'notrash',
-				'spam'    => 'nospam',
+				'status'  => 'publish',
 				'book_id' => (int) $shortcode_atts['book_id'],
 			);
 		$output .= apply_filters( 'gwolle_gb_entries_list_before', '', $args );

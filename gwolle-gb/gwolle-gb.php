@@ -3,7 +3,7 @@
 Plugin Name: Gwolle Guestbook
 Plugin URI: https://zenoweb.nl/
 Description: Gwolle Guestbook is not just another guestbook for WordPress. The goal is to provide an easy and slim way to integrate a guestbook into your WordPress powered site. Don't use your 'comment' section the wrong way - install Gwolle Guestbook and have a real guestbook.
-Version: 5.1.2
+Version: 5.2.0
 Author: Marcel Pol
 Author URI: https://zenoweb.nl
 License: GPLv2 or later
@@ -46,7 +46,7 @@ Foundation, Inc., 51 Franklin St, Fifth Floor, Boston, MA  02110-1301  USA
 
 
 // Plugin Version
-define('GWOLLE_GB_VER', '5.1.2');
+define('GWOLLE_GB_VER', '5.2.0');
 
 
 $active_plugins = get_option('active_plugins');
@@ -67,9 +67,8 @@ if ( ! in_array('gwolle-gb-addon/gwolle-gb-addon.php', $active_plugins) ) {
  * - Consider a functions/list-view.php refactoring.
  * - Consider SQL IN when emptying spam/trash.
  * - Someday, do something with the REST API. Someday.
- * - Unify statuses in one status column like WP_Posts.
- *   Add status 'private', only visible for author and moderators.
- *   Add status 'revision' to support that too. Add metabox to editor to restore old revision.
+ * - Add status 'private', only visible for author and moderators.
+ * - Add status 'revision' to support that too. Add metabox to editor to restore old revision.
  * - More smooth import from third parties.
  * - Test and possibly add support for Gutenberg editor (shortcode block and widgets).
  * - Support sticky entries.

@@ -70,9 +70,7 @@ function get_gwolle_gb_shortcode_widget( $atts ) {
 	$entries = gwolle_gb_get_entries(
 		array(
 			'num_entries'   => $num_entries,
-			'checked'       => 'checked',
-			'trash'         => 'notrash',
-			'spam'          => 'nospam',
+			'status'        => 'publish',
 			'book_id'       => $book_id,
 			)
 		);

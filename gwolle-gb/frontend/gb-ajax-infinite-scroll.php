@@ -42,9 +42,7 @@ function gwolle_gb_infinite_scroll_callback() {
 		array(
 			'offset'      => $offset,
 			'num_entries' => $num_entries,
-			'checked'     => 'checked',
-			'trash'       => 'notrash',
-			'spam'        => 'nospam',
+			'status'      => 'publish',
 			'book_id'     => $book_id,
 		)
 	);

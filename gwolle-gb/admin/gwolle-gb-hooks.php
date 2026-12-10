@@ -27,13 +27,7 @@ function gwolle_gb_adminmenu() {
 	// Counter
 	$count_unchecked = get_transient( 'gwolle_gb_menu_counter' );
 	if ( false === $count_unchecked ) {
-		$count_unchecked = (int) gwolle_gb_get_entry_count(
-			array(
-				'checked' => 'unchecked',
-				'trash'   => 'notrash',
-				'spam'    => 'nospam',
-			)
-		);
+		$count_unchecked = (int) gwolle_gb_get_entry_count( array( 'status' => 'moderate' ));
 		set_transient( 'gwolle_gb_menu_counter', $count_unchecked, DAY_IN_SECONDS );
 	}
 
@@ -95,6 +89,7 @@ function gwolle_gb_admin_enqueue() {
 	$data_to_be_passed = array(
 		'delete_meta'   => esc_html__('Delete this meta field?', 'gwolle-gb' ),
 		'delete_string' => esc_html__('Delete this string row?', 'gwolle-gb' ),
+		'force_upgrade' => (int) gwolle_gb_get_entry_count( array( 'status' => 'upgrade' ) ),
 	);
 	wp_localize_script( 'gwolle-gb-admin-js', 'gwolle_gb_admin', $data_to_be_passed );
 

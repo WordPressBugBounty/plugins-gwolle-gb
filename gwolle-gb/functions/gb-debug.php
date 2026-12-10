@@ -193,6 +193,7 @@ function gwolle_gb_test_add_entry( $emoji = false ) {
 		'author_host'     => 'example.com',
 		'content'         => $content,
 		'datetime'        => time(),
+		'status'          => 'trash',
 		'ischecked'       => 0,
 		'checkedby'       => 0,
 		'istrash'         => 1,

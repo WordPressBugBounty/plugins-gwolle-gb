@@ -241,8 +241,7 @@ function gwolle_gb_addon_editor_postbox_preview_v2( $entry ) {
 	$output .= '</div>
 	';
 	gwolle_gb_register();
-	wp_enqueue_style( 'gwolle_gb_frontend_css' );
-	wp_enqueue_script( 'gwolle_gb_frontend_js' );
+	gwolle_gb_enqueue();
 
 	echo $output;
 
@@ -261,84 +260,45 @@ function gwolle_gb_editor_postbox_icons( $entry ) {
 		$permalink = gwolle_gb_get_permalink( $postid );
 		?>
 		<div id="gwolle_gb_frontend">
-			<a class="button rbutton button" href="<?php echo $permalink; ?>"><?php esc_attr_e('View Guestbook', 'gwolle-gb'); ?></a>
+			<a class="button rbutton button" href="<?php esc_url( $permalink ); ?>"><?php esc_attr_e('View Guestbook', 'gwolle-gb'); ?></a>
 		</div>
 		<?php
 	}
 
-	// Optional Icon column where CSS is being used to show them or not
-	if ( get_option('gwolle_gb-showEntryIcons', 'true') === 'true' ) { ?>
-		<span class="entry-icons <?php echo $class; ?>">
-			<span class="visible-icon" title="<?php esc_attr_e('Visible', 'gwolle-gb'); ?>"></span>
-			<span class="invisible-icon" title="<?php esc_attr_e('Invisible', 'gwolle-gb'); ?>"></span>
-			<span class="spam-icon" title="<?php esc_attr_e('Spam', 'gwolle-gb'); ?>"></span>
-			<span class="trash-icon" title="<?php /* translators: Is in Trashcan */ esc_attr_e('In Trash', 'gwolle-gb'); ?>"></span>
-			<?php
-			$admin_reply = gwolle_gb_sanitize_output( $entry->get_admin_reply(), 'admin_reply' );
-			if ( strlen( trim($admin_reply) ) > 0 ) { ?>
-				<span class="admin_reply-icon" title="<?php esc_attr_e('Admin Replied', 'gwolle-gb'); ?>"></span><?php
-			} ?>
-			<span class="gwolle_gb_ajax" title="<?php esc_attr_e('Wait...', 'gwolle-gb'); ?>"></span>
-		</span>
-		<?php
-	}
-
-	if ($entry->get_ischecked() === 1 && $entry->get_isspam() === 0 && $entry->get_istrash() === 0 ) {
+	$status = $entry->get_status();
+	if ($status === 'publish' ) {
 		echo '
+		<div class="gwolle-gb-editor-heading">
 			<h3 class="h3-visible">' . esc_html__('This entry is Visible.', 'gwolle-gb') . '</h3>
 			<h3 class="h3-invisible" style="display:none;">' . esc_html__('This entry is Not Visible.', 'gwolle-gb') . '</h3>
+		</div>
 			';
 	} else {
 		echo '
+		<div class="gwolle-gb-editor-heading">
 			<h3 class="h3-visible" style="display:none;">' . esc_html__('This entry is Visible.', 'gwolle-gb') . '</h3>
 			<h3 class="h3-invisible">' . esc_html__('This entry is Not Visible.', 'gwolle-gb') . '</h3>
+		</div>
 			';
 	} ?>
 
-	<label for="ischecked" class="selectit">
-		<input id="ischecked" name="ischecked" type="checkbox" <?php
-			if ($entry->get_ischecked() === 1) {
-				echo 'checked="checked"';
-			}
-			?> />
-		<?php esc_html_e('Checked', 'gwolle-gb'); ?>
-	</label>
-
-	<br />
-	<label for="isspam" class="selectit">
-		<input id="isspam" name="isspam" type="checkbox" <?php
-			if ($entry->get_isspam() === 1) {
-				echo 'checked="checked"';
-			}
-			?> />
-		<?php esc_html_e('Spam', 'gwolle-gb'); ?>
-	</label>
-
-	<br />
-	<label for="istrash" class="selectit">
-		<input id="istrash" name="istrash" type="checkbox" <?php
-			if ($entry->get_istrash() === 1) {
-				echo 'checked="checked"';
-			}
-			?> />
-		<?php /* translators: Is in Trashcan */ esc_html_e('In Trash', 'gwolle-gb'); ?>
-	</label>
+	<label for="gwolle_gb_status"><?php esc_html_e('Status', 'gwolle-gb'); ?><br />
+	<label><input type="radio" name="gwolle_gb_status" class="gwolle-gb-status-publish"  value="publish"  <?php echo checked('publish',  $status, false); ?> /><?php esc_html_e('Checked', 'gwolle-gb'); ?></label><br />
+	<label><input type="radio" name="gwolle_gb_status" class="gwolle-gb-status-moderate" value="moderate" <?php echo checked('moderate', $status, false); ?> /><?php esc_html_e('Unchecked', 'gwolle-gb'); ?></label><br />
+	<label><input type="radio" name="gwolle_gb_status" class="gwolle-gb-status-spam"     value="spam"     <?php echo checked('spam',     $status, false); ?> /><?php esc_html_e('Spam', 'gwolle-gb'); ?></label><br />
+	<label><input type="radio" name="gwolle_gb_status" class="gwolle-gb-status-trash"    value="trash"    <?php echo checked('trash',    $status, false); ?> /><?php esc_html_e('In Trash', 'gwolle-gb'); ?></label><br />
 
 	<?php
-	$trashclass = '';
-	if ( $entry->get_istrash() === 0 ) {
-		$trashclass = 'gwolle-gb-hide';
+	$trashclass = 'gwolle-gb-remove';
+	if ( $entry->get_status() !== 'trash' ) {
+		$trashclass .= ' gwolle-gb-hide';
 	} ?>
-	<br />
-	<label for="remove" class="selectit gwolle_gb_remove <?php echo $trashclass; ?>">
-		<input id="remove" name="remove" type="checkbox" />
-		<?php esc_html_e('Remove this entry Permanently.', 'gwolle-gb'); ?>
-	</label>
-
+	<label class="<?php echo $trashclass; ?>"><input type="radio" name="gwolle_gb_status" value="remove" /><?php esc_html_e('Remove Permanently', 'gwolle-gb'); ?></label><br />
+	<div class="clear"></div>
 
 	<div id="publishing-action">
 		<input name="save" type="submit" class="button-primary" id="publish" value="<?php esc_attr_e('Save', 'gwolle-gb'); ?>" />
-	</div> <!-- .publishing-action -->
+	</div>
 	<div class="clear"></div>
 	<?php
 }
@@ -357,23 +317,17 @@ function gwolle_gb_editor_postbox_actions( $entry ) {
 			<span class="gwolle_gb_check">
 				<a id="check_' . $entry->get_id() . '" href="#" class="vim-a" title="' . esc_attr__('Check entry', 'gwolle-gb') . '">' . esc_html__('Check', 'gwolle-gb') . '</a>
 			</span>
-			<span class="gwolle_gb_uncheck">
+			<span class="gwolle_gb_uncheck">&nbsp;|&nbsp;
 				<a id="uncheck_' . $entry->get_id() . '" href="#" class="vim-u" title="' . esc_attr__('Uncheck entry', 'gwolle-gb') . '">' . esc_html__('Uncheck', 'gwolle-gb') . '</a>
 			</span>
 			<span class="gwolle_gb_spam">&nbsp;|&nbsp;
 				<a id="spam_' . $entry->get_id() . '" href="#" class="vim-s vim-destructive" title="' . esc_attr__('Mark entry as spam.', 'gwolle-gb') . '">' . esc_html__('Spam', 'gwolle-gb') . '</a>
 			</span>
-			<span class="gwolle_gb_unspam">&nbsp;|&nbsp;
-				<a id="unspam_' . $entry->get_id() . '" href="#" class="vim-a" title="' . esc_attr__('Mark entry as not-spam.', 'gwolle-gb') . '">' . esc_html__('Not spam', 'gwolle-gb') . '</a>
-			</span>
 			<span class="gwolle_gb_trash">&nbsp;|&nbsp;
 				<a id="trash_' . $entry->get_id() . '" href="#" class="vim-d vim-destructive" title="' . esc_attr__('Move entry to trash.', 'gwolle-gb') . '">' . /* translators: Move to Trashcan */ esc_html__('Trash', 'gwolle-gb') . '</a>
 			</span>
-			<span class="gwolle_gb_untrash">&nbsp;|&nbsp;
-				<a id="untrash_' . $entry->get_id() . '" href="#" class="vim-d" title="' . esc_attr__('Recover entry from trash.', 'gwolle-gb') . '">' . esc_html__('Untrash', 'gwolle-gb') . '</a>
-			</span><br />
 			<span class="gwolle_gb_ajax">
-				<a id="ajax_' . $entry->get_id() . '" href="#" class="ajax vim-d vim-destructive" title="' . esc_attr__('Please wait...', 'gwolle-gb') . '">' . esc_html__('Wait...', 'gwolle-gb') . '</a>
+				&nbsp;<a id="ajax_' . $entry->get_id() . '" href="#" class="ajax vim-d vim-destructive" title="' . esc_attr__('Please wait...', 'gwolle-gb') . '" style="text-decoration: none;"><b>↻</b></a>
 			</span><br />
 		</p>
 		';
@@ -600,68 +554,51 @@ function gwolle_gb_page_editor_update( $entry ) {
 		return $entry;
 	}
 
+	if (isset($_POST['gwolle_gb_status'])) {
+		$old_status = $entry->get_status();
+		$new_status = $_POST['gwolle_gb_status'];
+		$allowed_statuses = array( 'publish', 'moderate', 'spam', 'trash' );
 
-	/* Remove permanently and return early. */
-	if ( isset($_POST['istrash']) && $_POST['istrash'] === 'on' && isset($_POST['remove']) && $_POST['remove'] === 'on' ) {
-		if ( $entry->get_istrash() === 1 ) {
-			$entry->delete();
-			$entry->set_id(0);
-			$changed = true;
-			gwolle_gb_add_message( '<p>' . esc_html__('Entry removed.', 'gwolle-gb') . '</p>', false, false);
-			$entry = new gwolle_gb_entry();
-			return $entry;
-		}
-	}
-
-
-	/* Check if it was visible or not. We need to check this, because multiple changes are possible and we don't want multiple emails. */
-	$was_visible = false;
-	if ( $entry->get_id() > 0 && $entry->get_ischecked() === 1 && $entry->get_isspam() === 0 && $entry->get_istrash() === 0 ) {
-		$was_visible = true;
-	}
-
-	/* Set as checked or unchecked, and by whom */
-	if ( isset($_POST['ischecked']) && $_POST['ischecked'] === 'on' ) {
-		if ( $_POST['ischecked'] === 'on' ) {
-			$entry->set_ischecked( true );
-			$user_id = get_current_user_id(); // returns 0 if no current user
-			$entry->set_checkedby( $user_id );
-			gwolle_gb_add_log_entry( $entry->get_id(), 'entry-checked' );
-			gwolle_gb_clear_cache( $entry );
-		}
-	} else {
-		$entry->set_ischecked( false );
-		gwolle_gb_add_log_entry( $entry->get_id(), 'entry-unchecked' );
-	}
-
-	/* Set as spam or not, and submit as ham or spam to Akismet service */
-	if ( isset($_POST['isspam']) && $_POST['isspam'] === 'on' ) {
-		if ( $_POST['isspam'] === 'on' && $entry->get_isspam() === 0 ) {
-			$entry->set_isspam( true );
-			$result = gwolle_gb_akismet( $entry, 'submit-spam' );
-			if ( $result ) {
-				gwolle_gb_add_message( '<p>' . esc_html__('Submitted as Spam to the Akismet service.', 'gwolle-gb') . '</p>', false, false);
+		if ( $old_status !== $new_status ) {
+			if ( in_array( $new_status, $allowed_statuses ) ) {
+				$entry->set_status( $new_status );
+				$user_id = get_current_user_id(); // returns 0 if no current user
+				if ( $new_status === 'publish' ) {
+					$entry->set_checkedby( $user_id );
+					gwolle_gb_add_log_entry( $entry->get_id(), 'entry-checked' );
+				}
+				if ( $new_status === 'moderate' ) {
+					gwolle_gb_add_log_entry( $entry->get_id(), 'entry-unchecked' );
+				}
+				if ( $new_status === 'spam' ) {
+					$result = gwolle_gb_akismet( $entry, 'submit-spam' );
+					if ( $result ) {
+						gwolle_gb_add_message( '<p>' . esc_html__('Submitted as Spam to the Akismet service.', 'gwolle-gb') . '</p>', false, false);
+					}
+					gwolle_gb_add_log_entry( $entry->get_id(), 'marked-as-spam' );
+				}
+				if ( $new_status === 'trash' ) {
+					gwolle_gb_add_log_entry( $entry->get_id(), 'entry-trashed' );
+				}
+				if ( $old_status === 'spam' ) {
+					$result = gwolle_gb_akismet( $entry, 'submit-ham' );
+					if ( $result ) {
+						gwolle_gb_add_message( '<p>' . esc_html__('Submitted as Ham to the Akismet service.', 'gwolle-gb') . '</p>', false, false);
+					}
+					gwolle_gb_add_log_entry( $entry->get_id(), 'marked-as-ham' );
+				}
+				gwolle_gb_clear_cache( $entry );
+			} else if ( $old_status === 'trash' && $new_status === 'remove' ) {
+				/* Remove permanently and return early. */
+				$entry->delete();
+				$entry->set_id(0);
+				$changed = true;
+				gwolle_gb_add_message( '<p>' . esc_html__('Entry removed.', 'gwolle-gb') . '</p>', false, false);
+				$entry = new gwolle_gb_entry();
+				return $entry;
 			}
-			gwolle_gb_add_log_entry( $entry->get_id(), 'marked-as-spam' );
-		}
-	} else if ( $entry->get_isspam() === 1 ) {
-		$entry->set_isspam( false );
-		$result = gwolle_gb_akismet( $entry, 'submit-ham' );
-		if ( $result ) {
-			gwolle_gb_add_message( '<p>' . esc_html__('Submitted as Ham to the Akismet service.', 'gwolle-gb') . '</p>', false, false);
-		}
-		gwolle_gb_add_log_entry( $entry->get_id(), 'marked-as-not-spam' );
-	}
 
-	/* Set as trash or not */
-	if ( isset($_POST['istrash']) && $_POST['istrash'] === 'on' ) {
-		if ( $_POST['istrash'] === 'on' && $entry->get_istrash() === 0 ) {
-			$entry->set_istrash( true );
-			gwolle_gb_add_log_entry( $entry->get_id(), 'entry-trashed' );
 		}
-	} else if ( $entry->get_istrash() === 1 ) {
-		$entry->set_istrash( false );
-		gwolle_gb_add_log_entry( $entry->get_id(), 'entry-untrashed' );
 	}
 
 	/* Check if the content changed, and update accordingly */
@@ -778,7 +715,8 @@ function gwolle_gb_page_editor_update( $entry ) {
 	if ( $entry_id ) {
 		gwolle_gb_add_log_entry( $entry->get_id(), 'entry-edited' );
 		gwolle_gb_add_message( '<p>' . esc_html__('Changes saved.', 'gwolle-gb') . '</p>', false, false);
-		if ( $was_visible === false && $entry->get_ischecked() === 1 && $entry->get_isspam() === 0 && $entry->get_istrash() === 0 ) {
+
+		if ( $old_status !== $new_status && $new_status === 'publish' ) {
 			gwolle_gb_mail_author_on_moderation( $entry );
 		}
 		do_action( 'gwolle_gb_save_entry_admin', $entry );
@@ -820,32 +758,15 @@ function gwolle_gb_editor_get_class( $entry ) {
 	}
 
 	$class = '';
-	// Attach 'spam' to class if the entry is spam
-	if ( $entry->get_isspam() === 1 ) {
-		$class .= 'spam';
+	$status = $entry->get_status();
+	if ( $status === 'spam' ) {
+		$class .= 'spam invisible';
+	} else if ( $status === 'trash' ) {
+		$class .= ' trash invisible';
+	} else if ( $status === 'publish' ) {
+		$class .= ' checked visible';
 	} else {
-		$class .= 'nospam';
-	}
-
-	// Attach 'trash' to class if the entry is in trash
-	if ( $entry->get_istrash() === 1 ) {
-		$class .= ' trash';
-	} else {
-		$class .= ' notrash';
-	}
-
-	// Attach 'checked/unchecked' to class
-	if ( $entry->get_ischecked() === 1 ) {
-		$class .= ' checked';
-	} else {
-		$class .= ' unchecked';
-	}
-
-	// Attach 'visible/invisible' to class
-	if ( $entry->get_isspam() === 1 || $entry->get_istrash() === 1 || $entry->get_ischecked() === 0 ) {
-		$class .= ' invisible';
-	} else {
-		$class .= ' visible';
+		$class .= ' unchecked invisible';
 	}
 
 	// Add admin-entry class to an entry from an admin
@@ -907,9 +828,7 @@ function gwolle_gb_page_editor_entry_init( $entry ) {
 
 	$entry->set_datetime(); // set as new
 
-	$entry->set_ischecked( 0 ); // editor needs to check it manually, so it doesn't get published by accident.
-	$entry->set_istrash( 0 );
-	$entry->set_isspam( 0 );
+	$entry->set_status( 'moderate' );
 
 	$entry->set_content( '' );
 	$entry->set_admin_reply( '' );

@@ -37,6 +37,7 @@ function gwolle_gb_install() {
 			author_host text NOT NULL,
 			content longtext NOT NULL,
 			datetime bigint(8) UNSIGNED NOT NULL,
+			status varchar(20) NOT NULL default 'draft',
 			ischecked tinyint(1) NOT NULL,
 			checkedby int(5) NOT NULL,
 			istrash varchar(1) NOT NULL default '0',
@@ -47,6 +48,12 @@ function gwolle_gb_install() {
 			PRIMARY KEY  (id)
 		) ENGINE=InnoDB CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci";
 	$result = $wpdb->query($sql); // returns bool
+
+	$sql = "
+		ALTER TABLE
+			" . $wpdb->gwolle_gb_entries . "
+		ADD INDEX idx_filter_sort (`status`, `book_id`, `datetime`)";
+	$result = $wpdb->query($sql);
 
 	$sql = "
 		CREATE TABLE IF NOT EXISTS
@@ -60,6 +67,12 @@ function gwolle_gb_install() {
 			PRIMARY KEY  (id)
 		) ENGINE=InnoDB CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci";
 	$result = $wpdb->query($sql); // returns bool
+
+	$sql = "
+		ALTER TABLE
+			" . $wpdb->gwolle_gb_log . "
+		ADD INDEX idx_filter_sort (entry_id)";
+	$result = $wpdb->query($sql);
 
 	/* Set default options if not set yet. */
 	gwolle_gb_set_defaults();
@@ -86,6 +99,12 @@ function gwolle_gb_install() {
 			meta_value longtext NOT NULL,
 			PRIMARY KEY  (meta_id)
 		) ENGINE=InnoDB CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci";
+	$result = $wpdb->query($sql);
+
+	$sql = "
+		ALTER TABLE
+			" . $wpdb->gwolle_gb_meta . "
+		ADD INDEX idx_filter_sort (entry_id)";
 	$result = $wpdb->query($sql);
 
 	/* Save plugin version to database only when we did install. */
@@ -460,6 +479,36 @@ function gwolle_gb_upgrade() {
 		$result = $wpdb->query($sql);
 	}
 
+	if (version_compare($installed_ver, '5.2.0', '<')) {
+		/*
+		 * 5.1.2->5.2.0
+		 * Add index for logs, will speed up editing an entry in the dashboard.
+		 * Add index for meta fields, will speed up viewing the list of entries in the frontend.
+		 */
+		$sql = "
+			ALTER TABLE
+				" . $wpdb->gwolle_gb_log . "
+			ADD INDEX idx_filter_sort (entry_id)";
+		$result = $wpdb->query($sql);
+		$sql = "
+			ALTER TABLE
+				" . $wpdb->gwolle_gb_meta . "
+			ADD INDEX idx_filter_sort (entry_id)";
+		$result = $wpdb->query($sql);
+		/*
+		 * Add status field to database to unify statuses.
+		 */
+		$wpdb->query( "
+			ALTER TABLE $wpdb->gwolle_gb_entries ADD `status` varchar(20) NOT NULL default 'upgrade' AFTER `datetime`;
+		");
+		$sql = "
+			ALTER TABLE
+				" . $wpdb->gwolle_gb_entries . "
+			ADD INDEX idx_filter_sort (`status`, `book_id`, `datetime`)";
+		$result = $wpdb->query($sql);
+		update_option( 'gwolle_gb-upgrade_status', 'true' );
+	}
+
 	/* Upgrade to new shiny db collation. Since WP 4.2 */
 	require_once ABSPATH . 'wp-admin/includes/upgrade.php';
 	if ( function_exists('maybe_convert_table_to_utf8mb4') ) {
@@ -646,6 +695,9 @@ function gwolle_gb_set_defaults() {
 	if ( get_option('gwolle_gb-timeout', false) === false ) {
 		update_option( 'gwolle_gb-timeout', 'true', true );
 	}
+	if ( get_option('gwolle_gb-upgrade_status', false) === false ) {
+		update_option( 'gwolle_gb-upgrade_status', 'done', true );
+	}
 
 	/* Add-on */
 	if ( get_option('gwolle_gb_addon-auto_anonymize', false) === false ) {
@@ -738,3 +790,60 @@ function gwolle_gb_multisite_uninstall() {
 	}
 }
 add_action('admin_init', 'gwolle_gb_multisite_uninstall', 99);
+
+
+/*
+ * Set old entries to new unified status.
+ *
+ * @since 5.2.0
+ */
+function gwolle_gb_upgrade_statuses() {
+
+	if ( get_option('gwolle_gb-upgrade_status', false) === 'done' ) {
+		return; // we are done or it was never needed.
+	}
+
+	$entries = gwolle_gb_get_entries(
+		array(
+			'num_entries' => 20,
+			'status'      => 'upgrade',
+		)
+	);
+
+	if ( is_array( $entries ) && ! empty( $entries ) ) {
+		foreach ( $entries as $entry ) {
+			if ($entry->get_ischecked() === 1 && $entry->get_isspam() === 0 && $entry->get_istrash() === 0 ) {
+				$status = 'publish';
+			} else if ($entry->get_ischecked() === 0 && $entry->get_isspam() === 0 && $entry->get_istrash() === 0 ) {
+				$status = 'moderate';
+			} else if ($entry->get_isspam() === 1) {
+				$status = 'spam';
+			} else if ($entry->get_istrash() === 1) {
+				$status = 'trash';
+			} else {
+				$status = 'moderate';
+			}
+			$entry->set_status( $status );
+			$entry->save();
+		}
+	} else {
+		update_option( 'gwolle_gb-upgrade_status', 'done', true );
+		gwolle_gb_clear_cache();
+	}
+
+}
+add_action( 'shutdown', 'gwolle_gb_upgrade_statuses' );
+function gwolle_gb_upgrade_statuses_ajax() {
+
+	gwolle_gb_upgrade_statuses();
+
+	if ( ! current_user_can('gwolle_gb_moderate_comments') ) {
+		esc_html_e( 'You need a higher level of permission.', 'gwolle-gb' );
+	} else {
+		$count_upgrades = (int) gwolle_gb_get_entry_count( array( 'status' => 'upgrade' ));
+		echo sprintf( _n('%d Entry waiting for upgrade', '%d Entries waiting for upgrade', $count_upgrades, 'gwolle-gb'), $count_upgrades );
+	}
+	die();
+
+}
+add_action( 'wp_ajax_gwolle_gb_upgrade_statuses', 'gwolle_gb_upgrade_statuses_ajax' );

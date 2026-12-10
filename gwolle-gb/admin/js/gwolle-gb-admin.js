@@ -145,21 +145,6 @@ jQuery(document).ready(function($) {
  */
 jQuery(document).ready(function($) {
 
-	/* Checking checkbox will enable the submit button for DMS import */
-	jQuery("input#gwolle_gb_dmsguestbook").prop("checked", false); // init
-
-	jQuery("input#gwolle_gb_dmsguestbook").on('change', function() {
-		var checked = jQuery( "input#gwolle_gb_dmsguestbook" ).prop('checked');
-		if ( checked == true ) {
-			jQuery("#start_import_dms").addClass( 'button-primary' );
-			jQuery("#start_import_dms").prop('disabled', false);
-		} else {
-			jQuery("#start_import_dms").removeClass( 'button-primary' );
-			jQuery("#start_import_dms").prop('disabled', true);
-		}
-	});
-
-
 	/* Checking radio-buttons will enable the submit button for Gwolle import */
 	jQuery("input#gwolle_gb_importfrom").prop("checked", false); // init
 
@@ -458,4 +443,55 @@ jQuery(document).ready(function(){
 	jQuery('span.gb-string-add-new').on( 'click', function() {
 		jQuery('tr.gb-string-before').before( '<tr>' + gb_string_new + '</tr>' );
 	});
+});
+
+
+/*
+ * Force upgrade if necessary.
+ * Exists on pages gwolle and entries.
+ *
+ * @since 5.2.0
+ */
+document.addEventListener('DOMContentLoaded', function () {
+	if ( document.querySelector( '.gwolle-gb-force-upgrade' ) ) {
+
+		var force_upgrade = gwolle_gb_admin.force_upgrade;
+		var parts = Math.ceil( force_upgrade / 20 ); // 20 entries upgraded in wp-upgrade.php
+
+		for ( var part = 1; part < (parts + 1); part++ ) {
+			var timeout = ( part - 1 ) * 1000;
+			setTimeout(
+				function() {
+
+					const gwolle_gb_upgrades_p = document.querySelectorAll( 'p.gwolle-gb-force-upgrade' ); // entries
+					const gwolle_gb_upgrades_a = document.querySelectorAll( '.gwolle-gb-force-upgrade td a' ); // gwolle-gb
+
+					const formData = new FormData();
+					formData.append( 'action', 'gwolle_gb_upgrade_statuses' );
+
+					fetch( ajaxurl, {
+						method: 'POST',
+						body: formData,
+					})
+					.then(response => response.text())
+					.then(responseText => {
+						gwolle_gb_upgrades_p.forEach( gwolle_gb_upgrade => {
+							gwolle_gb_upgrade.innerText = responseText;
+						});
+						gwolle_gb_upgrades_a.forEach( gwolle_gb_upgrade => {
+							const matcher = responseText.match(/\d+/);
+							if ( matcher ) {
+								gwolle_gb_upgrade.innerText = matcher?.[0];
+							}
+						});
+					//})
+					//.catch( error => {
+						// handle the error
+					});
+
+				}, ( timeout )
+			);
+		}
+
+	}
 });

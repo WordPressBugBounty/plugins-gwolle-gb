@@ -65,9 +65,7 @@ class WP_Sitemaps_Gwolle_GB_Addon_v2 extends WP_Sitemaps_Provider {
 		if ( false === $entries_total ) {
 			$entries_total = gwolle_gb_get_entry_count(
 				array(
-					'checked' => 'checked',
-					'trash'   => 'notrash',
-					'spam'    => 'nospam',
+					'status'  => 'publish',
 					'book_id' => $book_id,
 				)
 			);

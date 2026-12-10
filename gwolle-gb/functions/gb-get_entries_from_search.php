@@ -30,18 +30,8 @@ function gwolle_gb_get_entries_from_search( $args = array() ) {
 
 	$where .= "
 		AND
-		ischecked = %d";
-	$values[] = 1;
-
-	$where .= "
-		AND
-		isspam = %d";
-		$values[] = 0;
-
-	$where .= "
-		AND
-		istrash = %d";
-		$values[] = 0;
+		status = %s";
+	$values[] = 'publish';
 
 	if ( isset( $args['book_id'] ) && ( (int) $args['book_id'] ) > 0 ) {
 		$where .= "
@@ -98,6 +88,7 @@ function gwolle_gb_get_entries_from_search( $args = array() ) {
 				`author_host`,
 				`content`,
 				`datetime`,
+				`status`,
 				`ischecked`,
 				`checkedby`,
 				`istrash`,
@@ -140,6 +131,7 @@ function gwolle_gb_get_entries_from_search( $args = array() ) {
 				'author_host'     => $data['author_host'],
 				'content'         => stripslashes($data['content']),
 				'datetime'        => $data['datetime'],
+				'status'          => stripslashes($data['status']),
 				'ischecked'       => (int) $data['ischecked'],
 				'checkedby'       => (int) $data['checkedby'],
 				'istrash'         => (int) $data['istrash'],
@@ -212,6 +204,7 @@ function gwolle_gb_is_search() {
  * Get the number of entries from the database for a search query.
  *
  * @param array $args
+ * - status   string: 'publish' or any other status
  * - checked  string: 'checked' or 'unchecked', List the entries that are checked or not checked
  * - trash    string: 'trash' or 'notrash', List the entries that are deleted or not deleted
  * - spam     string: 'spam' or 'nospam', List the entries marked as spam or as no spam
@@ -238,6 +231,14 @@ function gwolle_gb_get_entry_count_from_search( $args ) {
 		return false;
 	}
 
+	if ( isset($args['status']) ) {
+		if ( $args['status'] === 'upgrade' || $args['status'] === 'publish' || $args['status'] === 'spam' || $args['status'] === 'trash' || $args['status'] === 'moderate' ) {
+			$where .= "
+				AND
+				status = %s";
+			$values[] = $args['status'];
+		}
+	}
 	if ( isset($args['checked']) ) {
 		if ( $args['checked'] === 'checked' || $args['checked'] === 'unchecked' ) {
 			$where .= "

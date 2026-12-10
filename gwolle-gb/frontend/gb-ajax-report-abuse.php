@@ -94,8 +94,8 @@ function gwolle_gb_report_abuse_callback_v2() {
 		$reports = ( $reports + 1 );
 		gwolle_gb_addon_save_meta_v2( $entry_id, 'report-abuse', $reports );
 		if ( $reports > 2 ) {
-			if ( $entry->get_ischecked() == 1 ) {
-				$entry->set_ischecked( false );
+			if ( $entry->get_status() == 'publish' ) {
+				$entry->set_status( 'moderate' );
 				$result = $entry->save();
 				if ( $result ) {
 					gwolle_gb_add_log_entry( $entry_id, 'entry-unchecked' );

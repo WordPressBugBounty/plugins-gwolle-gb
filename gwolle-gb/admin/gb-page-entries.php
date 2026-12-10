@@ -26,6 +26,13 @@ function gwolle_gb_page_entries() {
 	if ( isset($_POST['gwolle_gb_page']) && $_POST['gwolle_gb_page'] === 'entries' ) {
 		gwolle_gb_page_entries_update();
 	}
+
+	// Upgrade of status after upgrade to v5.2.0
+	$count_upgrades = (int) gwolle_gb_get_entry_count( array( 'status' => 'upgrade' ));
+	if ( $count_upgrades > 0 ) {
+		gwolle_gb_add_message( '<p class="gwolle-gb-force-upgrade">' . sprintf( _n('%d Entry waiting for upgrade', '%d Entries waiting for upgrade', $count_upgrades, 'gwolle-gb'), $count_upgrades ) . '</p>', false, false);
+	}
+
 	$gwolle_gb_messages = gwolle_gb_get_messages();
 	$gwolle_gb_errors = gwolle_gb_get_errors();
 	$messageclass = '';
@@ -35,20 +42,12 @@ function gwolle_gb_page_entries() {
 
 	// Get entry counts
 	$count = array();
-	$count['checked'] = gwolle_gb_get_entry_count(array(
-		'checked' => 'checked',
-		'trash'   => 'notrash',
-		'spam'    => 'nospam',
-	));
-	$count['unchecked'] = gwolle_gb_get_entry_count(array(
-		'checked' => 'unchecked',
-		'trash'   => 'notrash',
-		'spam'    => 'nospam',
-	));
-	$count['spam']  = gwolle_gb_get_entry_count( array( 'spam'  => 'spam' ) );
-	$count['trash'] = gwolle_gb_get_entry_count( array( 'trash' => 'trash' ) );
-	$count['all']   = gwolle_gb_get_entry_count( array( 'all'   => 'all' ) );
-	$count['user']  = 0; // dummy data, there is no pagination on user tab.
+	$count['checked']   = gwolle_gb_get_entry_count( array( 'status' => 'publish' ));
+	$count['unchecked'] = gwolle_gb_get_entry_count( array( 'status' => 'moderate' ));
+	$count['spam']      = gwolle_gb_get_entry_count( array( 'status' => 'spam' ));
+	$count['trash']     = gwolle_gb_get_entry_count( array( 'status' => 'trash' ));
+	$count['all']       = gwolle_gb_get_entry_count( array( 'all'    => 'all' ));
+	$count['user']      = 0; // dummy data, there is no pagination on user tab.
 
 	$num_entries = (int) get_option('gwolle_gb-entries_per_page', 20);
 
@@ -81,52 +80,44 @@ function gwolle_gb_page_entries() {
 		$entries = gwolle_gb_get_entries(array(
 			'num_entries' => $num_entries,
 			'offset'  => $offset,
-			'checked' => 'checked',
-			'trash'   => 'notrash',
-			'spam'    => 'nospam',
+			'status'  => 'publish',
 			'book_id' => $book_id,
 		));
 		$count_entries = gwolle_gb_get_entry_count(array(
-			'checked' => 'checked',
-			'trash'   => 'notrash',
-			'spam'    => 'nospam',
+			'status'  => 'publish',
 			'book_id' => $book_id,
 		));
 	} else if ( $show === 'unchecked' ) {
 		$entries = gwolle_gb_get_entries(array(
 			'num_entries' => $num_entries,
 			'offset'  => $offset,
-			'checked' => 'unchecked',
-			'trash'   => 'notrash',
-			'spam'    => 'nospam',
+			'status'  => 'moderate',
 			'book_id' => $book_id,
 		));
 		$count_entries = gwolle_gb_get_entry_count(array(
-			'checked' => 'unchecked',
-			'trash'   => 'notrash',
-			'spam'    => 'nospam',
+			'status'  => 'moderate',
 			'book_id' => $book_id,
 		));
 	} else if ( $show === 'spam' ) {
 		$entries = gwolle_gb_get_entries(array(
 			'num_entries' => $num_entries,
 			'offset'  => $offset,
-			'spam'    => 'spam',
+			'status'  => 'spam',
 			'book_id' => $book_id,
 		));
 		$count_entries = gwolle_gb_get_entry_count(array(
-			'spam'    => 'spam',
+			'status'  => 'spam',
 			'book_id' => $book_id,
 		));
 	} else if ( $show === 'trash' ) {
 		$entries = gwolle_gb_get_entries(array(
 			'num_entries' => $num_entries,
 			'offset'  => $offset,
-			'trash'   => 'trash',
+			'status'  => 'trash',
 			'book_id' => $book_id,
 		));
 		$count_entries = gwolle_gb_get_entry_count(array(
-			'trash'   => 'trash',
+			'status'  => 'trash',
 			'book_id' => $book_id,
 		));
 	} else if ( $show === 'user' ) {
@@ -265,33 +256,26 @@ function gwolle_gb_page_entries() {
 					<?php
 					$mass_edit_controls_select = '<select name="massEditAction1">';
 					$mass_edit_controls = '<option value="-1" selected="selected">' . esc_html__('Mass edit actions', 'gwolle-gb') . '</option>';
-					if ($show === 'trash') {
-						$mass_edit_controls .= '
-							<option value="untrash">' . esc_html__('Recover from trash', 'gwolle-gb') . '</option>
-							<option value="remove">' . esc_html__('Remove permanently', 'gwolle-gb') . '</option>';
-					} else {
-						if ($show !== 'checked') {
-							$mass_edit_controls .= '<option value="check">' . esc_html__('Mark as checked', 'gwolle-gb') . '</option>';
-						}
-						if ($show !== 'unchecked') {
-							$mass_edit_controls .= '<option value="uncheck">' . esc_html__('Mark as not checked', 'gwolle-gb') . '</option>';
-						}
-						if ($show !== 'spam') {
-							$mass_edit_controls .= '<option value="spam">' . esc_html__('Mark as spam', 'gwolle-gb') . '</option>';
-						}
-						$mass_edit_controls .= '<option value="no-spam">' . esc_html__('Mark as not spam', 'gwolle-gb') . '</option>';
-						if ( get_option('gwolle_gb-akismet-active', 'false') === 'true' ) {
-							$mass_edit_controls .= '<option value="akismet">' . esc_html__('Check with Akismet', 'gwolle-gb') . '</option>';
-						}
-						$mass_edit_controls .= '<option value="trash">' . esc_html__('Move to trash', 'gwolle-gb') . '</option>';
-						if ( $show === 'spam' ) {
-							$mass_edit_controls .= '<option value="remove">' . esc_html__('Remove permanently', 'gwolle-gb') . '</option>';
-						}
-						$mass_edit_controls .= '<option value="anon">' . esc_html__('Anonymize', 'gwolle-gb') . '</option>';
-
+					if ($show !== 'checked') {
+						$mass_edit_controls .= '<option value="check">' . esc_html__('Mark as checked', 'gwolle-gb') . '</option>';
 					}
+					if ($show !== 'unchecked') {
+						$mass_edit_controls .= '<option value="uncheck">' . esc_html__('Mark as not checked', 'gwolle-gb') . '</option>';
+					}
+					if ($show !== 'spam') {
+						$mass_edit_controls .= '<option value="spam">' . esc_html__('Mark as spam', 'gwolle-gb') . '</option>';
+					}
+					if ( get_option('gwolle_gb-akismet-active', 'false') === 'true' ) {
+						$mass_edit_controls .= '<option value="akismet">' . esc_html__('Check with Akismet', 'gwolle-gb') . '</option>';
+					}
+					$mass_edit_controls .= '<option value="trash">' . esc_html__('Move to trash', 'gwolle-gb') . '</option>';
+					if ( $show === 'spam' || $show === 'trash' ) {
+						$mass_edit_controls .= '<option value="remove">' . esc_html__('Remove permanently', 'gwolle-gb') . '</option>';
+					}
+					$mass_edit_controls .= '<option value="anon">' . esc_html__('Anonymize', 'gwolle-gb') . '</option>';
 					$mass_edit_controls .= '</select>';
 					$mass_edit_controls .= '<input type="submit" value="' . esc_attr__('Apply', 'gwolle-gb') . '" name="doaction" id="doaction" class="button-secondary action" />';
+
 					$empty_button = '';
 					if ( $show === 'spam' ) {
 						$empty_button = '<input type="submit" name="delete_all" id="delete_all" class="button apply" value="' . esc_attr__('Empty Spam', 'gwolle-gb') . '" />';
@@ -400,32 +384,14 @@ function gwolle_gb_page_entries() {
 									$class = '';
 								}
 
-								// Attach 'spam' to class if the entry is spam
-								if ( $entry->get_isspam() === 1 ) {
-									$class .= ' spam';
-								} else {
-									$class .= ' nospam';
-								}
-
-								// Attach 'trash' to class if the entry is in trash
-								if ( $entry->get_istrash() === 1 ) {
-									$class .= ' trash';
-								} else {
-									$class .= ' notrash';
-								}
-
-								// Attach 'checked/unchecked' to class
-								if ( $entry->get_ischecked() === 1 ) {
-									$class .= ' checked';
-								} else {
-									$class .= ' unchecked';
-								}
-
-								// Attach 'visible/invisible' to class
-								if ( $entry->get_isspam() === 1 || $entry->get_istrash() === 1 || $entry->get_ischecked() === 0 ) {
-									$class .= ' invisible';
-								} else {
-									$class .= ' visible';
+								if ( $entry->get_status() === 'spam' ) {
+									$class .= ' spam invisible';
+								} else if ( $entry->get_status() === 'trash' ) {
+									$class .= ' trash invisible';
+								} else if ( $entry->get_status() === 'publish' ) {
+									$class .= ' checked visible';
+								} else if ( $entry->get_status() === 'moderate' ) {
+									$class .= ' unchecked invisible';
 								}
 
 								// Add admin-entry class to an entry from an admin
@@ -460,16 +426,16 @@ function gwolle_gb_page_entries() {
 									$html_output .= '
 										<td class="entry-icons">
 											<span class="visible-icon" title="' . esc_attr__('Visible', 'gwolle-gb') . '"></span>
-											<span class="invisible-icon" title="' . esc_attr__('Invisible', 'gwolle-gb') . '"></span>
-											<span class="spam-icon" title="' . esc_attr__('Spam', 'gwolle-gb') . '"></span>
-											<span class="trash-icon" title="' . /* translators: Is in Trashcan */ esc_attr__('In Trash', 'gwolle-gb') . '"></span>';
+											<span class="invisible-icon" title="' . esc_attr__('Invisible', 'gwolle-gb') . '"></span>';
 									$admin_reply = gwolle_gb_sanitize_output( $entry->get_admin_reply(), 'admin_reply' );
 									if ( strlen( trim($admin_reply) ) > 0 ) {
 										$html_output .= '
 											<span class="admin_reply-icon" title="' . esc_attr__('Admin Replied', 'gwolle-gb') . '"></span>';
 									}
 									$html_output .= '
-											<span class="gwolle_gb_ajax" title="' . esc_attr__('Wait...', 'gwolle-gb') . '"></span>
+											<span class="spam-icon" title="' . esc_attr__('Spam', 'gwolle-gb') . '"></span>
+											<span class="trash-icon" title="' . /* translators: Is in Trashcan */ esc_attr__('In Trash', 'gwolle-gb') . '"></span>
+											<span class="gwolle_gb_ajax" title="' . esc_attr__('Please wait...', 'gwolle-gb') . '"></span>
 										</td>';
 								}
 
@@ -513,17 +479,11 @@ function gwolle_gb_page_entries() {
 										<span class="gwolle_gb_spam">&nbsp;|&nbsp;
 											<a id="spam_' . $entry->get_id() . '" href="#" class="vim-s vim-destructive" title="' . esc_attr__('Mark entry as spam.', 'gwolle-gb') . '">' . esc_html__('Spam', 'gwolle-gb') . '</a>
 										</span>
-										<span class="gwolle_gb_unspam">&nbsp;|&nbsp;
-											<a id="unspam_' . $entry->get_id() . '" href="#" class="vim-a" title="' . esc_attr__('Mark entry as not-spam.', 'gwolle-gb') . '">' . esc_html__('Not spam', 'gwolle-gb') . '</a>
-										</span>
 										<span class="gwolle_gb_trash">&nbsp;|&nbsp;
 											<a id="trash_' . $entry->get_id() . '" href="#" class="vim-d vim-destructive" title="' . esc_attr__('Move entry to trash.', 'gwolle-gb') . '">' . /* translators: Move to Trashcan */ esc_html__('Trash', 'gwolle-gb') . '</a>
 										</span>
-										<span class="gwolle_gb_untrash">&nbsp;|&nbsp;
-											<a id="untrash_' . $entry->get_id() . '" href="#" class="vim-d" title="' . esc_attr__('Recover entry from trash.', 'gwolle-gb') . '">' . esc_html__('Untrash', 'gwolle-gb') . '</a>
-										</span>
-										<span class="gwolle_gb_ajax">&nbsp;|&nbsp;
-											<a id="ajax_' . $entry->get_id() . '" href="#" class="ajax vim-d vim-destructive" title="' . esc_attr__('Please wait...', 'gwolle-gb') . '">' . esc_html__('Wait...', 'gwolle-gb') . '</a>
+										<span class="gwolle_gb_ajax">
+											&nbsp;<a id="ajax_' . $entry->get_id() . '" href="#" class="ajax vim-d vim-destructive" title="' . esc_attr__('Please wait...', 'gwolle-gb') . '"><b>↻</b></a>
 										</span>
 									</td>
 								</tr>';
@@ -622,14 +582,10 @@ function gwolle_gb_page_entries_update() {
 			$action = 'uncheck';
 		} else if ( ( isset($_POST['massEditAction1']) && $_POST['massEditAction1'] === 'spam' ) || ( isset($_POST['massEditAction2']) && $_POST['massEditAction2'] === 'spam' ) ) {
 			$action = 'spam';
-		} else if ( ( isset($_POST['massEditAction1']) && $_POST['massEditAction1'] === 'no-spam' ) || ( isset($_POST['massEditAction2']) && $_POST['massEditAction2'] === 'no-spam' ) ) {
-			$action = 'no-spam';
 		} else if ( ( isset($_POST['massEditAction1']) && $_POST['massEditAction1'] === 'akismet' ) || ( isset($_POST['massEditAction2']) && $_POST['massEditAction2'] === 'akismet' ) ) {
 			$action = 'akismet';
 		} else if ( ( isset($_POST['massEditAction1']) && $_POST['massEditAction1'] === 'trash' ) || ( isset($_POST['massEditAction2']) && $_POST['massEditAction2'] === 'trash' ) ) {
 			$action = 'trash';
-		} else if ( ( isset($_POST['massEditAction1']) && $_POST['massEditAction1'] === 'untrash' ) || ( isset($_POST['massEditAction2']) && $_POST['massEditAction2'] === 'untrash' ) ) {
-			$action = 'untrash';
 		} else if ( ( isset($_POST['massEditAction1']) && $_POST['massEditAction1'] === 'remove' ) || ( isset($_POST['massEditAction2']) && $_POST['massEditAction2'] === 'remove' ) ) {
 			$action = 'remove';
 		} else if ( ( isset($_POST['massEditAction1']) && $_POST['massEditAction1'] === 'anon' ) || ( isset($_POST['massEditAction2']) && $_POST['massEditAction2'] === 'anon' ) ) {
@@ -658,8 +614,8 @@ function gwolle_gb_page_entries_update() {
 					if ( $result ) {
 
 						if ( $action === 'check' ) {
-							if ( $entry->get_ischecked() === 0 ) {
-								$entry->set_ischecked( true );
+							if ( $entry->get_status() !== 'publish' ) {
+								$entry->set_status( 'publish' );
 								$user_id = get_current_user_id(); // returns 0 if no current user
 								$entry->set_checkedby( $user_id );
 								gwolle_gb_add_log_entry( $entry->get_id(), 'entry-checked' );
@@ -675,8 +631,8 @@ function gwolle_gb_page_entries_update() {
 								$entries_not_handled++;
 							}
 						} else if ( $action === 'uncheck' ) {
-							if ( $entry->get_ischecked() === 1 ) {
-								$entry->set_ischecked( false );
+							if ( $entry->get_status() !== 'moderate' ) {
+								$entry->set_status( 'moderate' );
 								$user_id = get_current_user_id(); // returns 0 if no current user
 								$entry->set_checkedby( $user_id );
 								gwolle_gb_add_log_entry( $entry->get_id(), 'entry-unchecked' );
@@ -692,8 +648,8 @@ function gwolle_gb_page_entries_update() {
 							}
 						} else if ( $action === 'spam' ) {
 
-							if ( $entry->get_isspam() === 0 ) {
-								$entry->set_isspam( true );
+							if ( $entry->get_status() !== 'spam' ) {
+								$entry->set_status( 'spam' );
 								if ( get_option('gwolle_gb-akismet-active', 'false') === 'true' ) {
 									gwolle_gb_akismet( $entry, 'submit-spam' );
 								}
@@ -708,32 +664,14 @@ function gwolle_gb_page_entries_update() {
 							} else {
 								$entries_not_handled++;
 							}
-						} else if ( $action === 'no-spam' ) {
-							if ( $entry->get_isspam() === 1 ) {
-								$entry->set_isspam( false );
-								if ( get_option('gwolle_gb-akismet-active', 'false') === 'true' ) {
-									gwolle_gb_akismet( $entry, 'submit-ham' );
-								}
-								gwolle_gb_add_log_entry( $entry->get_id(), 'marked-as-not-spam' );
-								$result = $entry->save();
-								if ( $result ) {
-									$entries_handled++;
-									gwolle_gb_mail_author_on_moderation( $entry );
-									do_action( 'gwolle_gb_save_entry_admin', $entry );
-								} else {
-									$entries_not_handled++;
-								}
-							} else {
-								$entries_not_handled++;
-							}
 						} else if ( $action === 'akismet' ) {
 							/* Check for spam and set accordingly */
 							if ( get_option('gwolle_gb-akismet-active', 'false') === 'true' ) {
 								$isspam = gwolle_gb_akismet( $entry, 'comment-check' );
 								if ( $isspam ) {
 									// Returned true, so considered spam
-									if ( $entry->get_isspam() === 0 ) {
-										$entry->set_isspam( true );
+									if ( $entry->get_status() !== 'spam' ) {
+										$entry->set_status( 'spam' );
 										gwolle_gb_add_log_entry( $entry->get_id(), 'marked-as-spam' );
 										$result = $entry->save();
 										if ( $result ) {
@@ -746,8 +684,8 @@ function gwolle_gb_page_entries_update() {
 										$akismet_already_spam++;
 									}
 								} else {
-									if ( $entry->get_isspam() === 1 ) {
-										$entry->set_isspam( false );
+									if ( $entry->get_status() !== 'publish' ) {
+										$entry->set_status( 'publish' );
 										gwolle_gb_add_log_entry( $entry->get_id(), 'marked-as-not-spam' );
 										$result = $entry->save();
 										if ( $result ) {
@@ -762,8 +700,8 @@ function gwolle_gb_page_entries_update() {
 								}
 							}
 						} else if ( $action === 'trash' ) {
-							if ( $entry->get_istrash() === 0 ) {
-								$entry->set_istrash( true );
+							if ( $entry->get_status() !== 'trash' ) {
+								$entry->set_status( 'trash' );
 								gwolle_gb_add_log_entry( $entry->get_id(), 'entry-trashed' );
 								$result = $entry->save();
 								if ( $result ) {
@@ -775,26 +713,15 @@ function gwolle_gb_page_entries_update() {
 							} else {
 								$entries_not_handled++;
 							}
-						} else if ( $action === 'untrash' ) {
-							if ( $entry->get_istrash() === 1 ) {
-								$entry->set_istrash( false );
-								gwolle_gb_add_log_entry( $entry->get_id(), 'entry-untrashed' );
-								$result = $entry->save();
+						} else if ( $action === 'remove' ) {
+							if ( $entry->get_status() === 'spam' || $entry->get_status() === 'trash' ) {
+								$result = $entry->delete();
 								if ( $result ) {
 									$entries_handled++;
-									gwolle_gb_mail_author_on_moderation( $entry );
 									do_action( 'gwolle_gb_save_entry_admin', $entry );
 								} else {
 									$entries_not_handled++;
 								}
-							} else {
-								$entries_not_handled++;
-							}
-						} else if ( $action === 'remove' ) {
-							$result = $entry->delete();
-							if ( $result ) {
-								$entries_handled++;
-								do_action( 'gwolle_gb_save_entry_admin', $entry );
 							} else {
 								$entries_not_handled++;
 							}
@@ -829,9 +756,6 @@ function gwolle_gb_page_entries_update() {
 		} else if ( $action === 'spam' ) {
 			/* translators: %s is the number of entries */
 			gwolle_gb_add_message( '<p>' . sprintf( _n('%s entry marked as spam and submitted to Akismet as spam (if Akismet was enabled).', '%s entries marked as spam and submitted to Akismet as spam (if Akismet was enabled).', $entries_handled, 'gwolle-gb'), $entries_handled ) . '</p>', false, false);
-		} else if ( $action === 'no-spam' ) {
-			/* translators: %s is the number of entries */
-			gwolle_gb_add_message( '<p>' . sprintf( _n('%s entry marked as not spam and submitted to Akismet as ham (if Akismet was enabled).', '%s entries marked as not spam and submitted to Akismet as ham (if Akismet was enabled).', $entries_handled, 'gwolle-gb'), $entries_handled ) . '</p>', false, false);
 		} else if ( $action === 'akismet' ) {
 			if ( $akismet_spam > 0 ) {
 				/* translators: %s is the number of entries */
@@ -852,9 +776,6 @@ function gwolle_gb_page_entries_update() {
 		} else if ( $action === 'trash' ) {
 			/* translators: %s is the number of entries */
 			gwolle_gb_add_message( '<p>' . sprintf( _n('%s entry moved to trash.', '%s entries moved to trash.', $entries_handled, 'gwolle-gb'), $entries_handled ) . '</p>', false, false);
-		} else if ( $action === 'untrash' ) {
-			/* translators: %s is the number of entries */
-			gwolle_gb_add_message( '<p>' . sprintf( _n('%s entry recovered from trash.', '%s entries recovered from trash.', $entries_handled, 'gwolle-gb'), $entries_handled ) . '</p>', false, false);
 		} else if ( $action === 'remove' ) {
 			/* translators: %s is the number of entries */
 			gwolle_gb_add_message( '<p>' . sprintf( _n('%s entry removed permanently.', '%s entries removed permanently.', $entries_handled, 'gwolle-gb'), $entries_handled ) . '</p>', false, false);
